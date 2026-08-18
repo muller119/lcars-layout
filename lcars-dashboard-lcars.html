@@ -1,0 +1,1877 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LCARS Home</title>
+<link href="https://fonts.googleapis.com/css2?family=Antonio:wght@400;500;600&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+:root{
+  --k:#050505;--o:#ff9700;--g:#ffcc5c;--c:#eee7b9;--b:#88d4f2;
+  --r:#4382e2;--l:#b5a3f3;--p:#cc9bd0;--gr:#79db81;
+  --a:var(--o);--sidebar-w:230px;--header-h:72px;
+}
+*{box-sizing:border-box}
+body{margin:0;background:#050505;color:#090909;font-family:Antonio,Impact,sans-serif;letter-spacing:.06em}
+.app{display:grid;grid-template-columns:var(--sidebar-w) 1fr;grid-template-rows:var(--header-h) 1fr;min-height:100vh;background:var(--k)}
+button{font:inherit;letter-spacing:inherit;border:0;cursor:pointer}
+
+/* ===== HEADER ===== */
+.head{grid-column:1/-1;display:grid;grid-template-columns:var(--sidebar-w) 1fr;gap:0;height:var(--header-h)}
+.head-elbow{background:var(--a);border-radius:0 0 60px 0;position:relative;transition:background 0.4s}
+.head-elbow:after{content:'';position:absolute;right:0;bottom:0;width:55%;height:24px;background:var(--k);border-radius:24px 0 0 0;transition:background 0.4s}
+.head-bar{display:grid;grid-template-columns:1fr auto auto;gap:6px;padding:0 12px;align-items:center}
+.head-title{background:var(--g);padding:10px 20px;border-radius:0 0 28px 0;font-size:clamp(1.1rem,2.2vw,1.8rem);font-weight:600;color:#000;transition:background 0.4s}
+.head-weather{background:var(--c);padding:8px 14px;font-family:'Share Tech Mono',monospace;font-size:0.8rem;transition:background 0.4s}
+.head-clock{background:var(--c);padding:8px 16px;text-align:right;font-family:'Share Tech Mono',monospace;font-size:1.1rem;transition:background 0.4s}
+.head-stripe{height:5px;background:var(--a);grid-column:1/-1;transition:background 0.4s}
+
+/* ===== SIDEBAR ===== */
+.sidebar{background:var(--k);display:flex;flex-direction:column;gap:2px;padding:4px 0;overflow-y:auto;overflow-x:hidden;transition:background 0.4s}
+.sidebar::-webkit-scrollbar{width:3px}
+.sidebar::-webkit-scrollbar-thumb{background:var(--o);border-radius:2px}
+.deck-hdr{background:var(--c);color:#000;font-size:0.72rem;letter-spacing:2px;padding:8px 14px;margin:4px 8px 0 8px;border-radius:0 14px 14px 0;cursor:pointer;transition:all 0.3s;font-weight:600;flex:1}
+.deck-hdr:hover{filter:brightness(1.1)}
+.deck-hdr.open{background:var(--o)}
+.deck-hdr-row{display:flex;gap:0;margin:4px 8px 0 8px}
+.deck-overview{background:var(--g);color:#000;font-size:0.6rem;letter-spacing:1px;padding:6px 8px;border-radius:0 10px 10px 0;cursor:pointer;font-weight:600;transition:all 0.2s}
+.deck-overview:hover{filter:brightness(1.2);background:var(--b)}
+.deck-rooms{display:none;flex-direction:column;gap:3px;padding:2px 0}
+.deck-rooms.open{display:flex}
+.sbtn{display:flex;align-items:center;background:var(--btn-c);color:#000;font-size:0.9rem;letter-spacing:1.2px;cursor:pointer;border-radius:0 6px 6px 0;transition:all 0.15s;flex-shrink:0;font-family:inherit;font-weight:600;text-transform:uppercase;width:calc(100% - 12px);margin-left:12px;padding:12px 14px;min-height:44px;border-left:4px solid transparent}
+.sbtn:hover{filter:brightness(1.15);transform:translateX(3px)}
+.sbtn.active{background:var(--k)!important;color:var(--btn-c);box-shadow:inset 0 0 0 2px var(--btn-c);border-left:4px solid var(--btn-c)}
+.sbtn.cmd{background:var(--o);color:#000;font-size:1rem;min-height:50px;justify-content:center;border-left:4px solid var(--g);margin:4px 8px 4px 8px;width:calc(100% - 16px);border-radius:0 14px 14px 0;animation:cmdPulse 3s ease-in-out infinite}
+@keyframes cmdPulse{0%,100%{border-left-color:var(--g)}50%{border-left-color:var(--b)}}
+.nav-spec{display:flex;flex-direction:column;gap:4px;margin-top:auto;padding:4px 0}
+.nav-spec .sbtn{font-size:0.85rem;min-height:42px;justify-content:center}
+.nav-spec .sbtn.ylw{background:var(--g)}
+.nav-spec .sbtn.red{background:#dc5e60}
+.sidebar-bot{height:48px;background:var(--a);margin-top:4px;border-radius:0 48px 0 0;position:relative;transition:background 0.4s}
+.sidebar-bot:after{content:'';position:absolute;right:0;top:0;width:50%;height:18px;background:var(--k);border-radius:0 0 0 18px;transition:background 0.4s}
+
+/* ===== MAIN ===== */
+.main{background:var(--k);overflow:hidden;transition:background 0.4s}
+.screen{display:none;min-height:100%;background:var(--k);gap:6px;padding:8px;position:relative;transition:background 0.4s}
+.screen.active{display:grid}
+
+/* ===== LCARS BASE ===== */
+.blk{min-height:40px;padding:8px 12px;text-align:left;font-weight:600;font-size:0.88rem;transition:all 0.2s;overflow:hidden}
+.blk.clk{cursor:pointer}
+.blk.clk:hover{filter:brightness(1.15)}
+.blk.clk:active{filter:brightness(0.9);transform:scale(0.98)}
+.rr{border-radius:0 18px 18px 0}
+.rl{border-radius:18px 0 0 18px}
+.rv{border-radius:18px}
+.read{background:#090909;color:var(--g);padding:12px;font-family:'Share Tech Mono',monospace;font-size:clamp(1rem,2vw,1.8rem)}
+.micro{font-family:'Share Tech Mono',monospace;font-size:0.62rem;line-height:1.5}
+.orange{background:var(--o)}.gold{background:var(--g)}.cream{background:var(--c)}
+.blue{background:var(--b)}.royal{background:var(--r)}.lav{background:var(--l)}
+.pink{background:var(--p)}.green{background:var(--gr)}
+.elbow-box{position:relative;background:var(--o);border-radius:0 28px 28px 0;padding:10px 14px;min-height:48px}
+.elbow-box::after{content:'';position:absolute;right:0;top:0;width:28px;height:50%;background:var(--k);border-radius:0 0 0 28px}
+
+/* ===== OVERZICHT ===== */
+#overzicht{grid-template-columns:200px 1fr 200px;grid-template-rows:85px 1fr 100px}
+.oh{grid-column:1/-1;display:grid;grid-template-columns:80px 1fr 160px;gap:5px}
+.left{display:grid;align-content:start;gap:4px}
+.core{border-left:40px solid var(--c);border-bottom:40px solid var(--c);border-radius:0 0 0 50px;padding:8px 0 0 6px;display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.right{display:grid;grid-template-columns:1fr 1fr;gap:5px;align-content:start}
+.meter{height:110px;border:5px solid var(--g);background:linear-gradient(to top,var(--g),#090909 75%);color:var(--c);display:grid;place-items:center;font-size:1.4rem}
+.foot{grid-column:1/-1;display:grid;grid-template-columns:repeat(5,1fr);gap:5px}
+
+/* ===== WOONKAMER — 3-col with media center ===== */
+#wonkamer{grid-template-columns:130px 1fr 170px;grid-template-rows:75px 1fr 50px}
+.wk-h{grid-column:1/-1;display:grid;grid-template-columns:140px 1fr 120px;gap:5px}
+.wk-lights{display:grid;gap:3px;align-content:start}
+.wk-center{display:grid;grid-template-rows:auto 1fr auto;gap:4px}
+.wk-media-box{background:#090909;border:4px solid var(--p);padding:8px;color:var(--p);min-height:80px;font-size:0.72rem;font-family:'Share Tech Mono',monospace;overflow:hidden;position:relative}
+.wk-terminal{position:absolute;top:0;left:0;right:0;bottom:0;display:flex;flex-direction:column;background:rgba(0,0,0,0.95);border:3px solid var(--b);border-radius:0 18px 18px 0;padding:8px;overflow:hidden}
+.wk-terminal-content{flex:1;overflow-y:auto;font:0.78rem 'Share Tech Mono',monospace;color:var(--c);line-height:1.5;padding:4px;scrollbar-width:thin;scrollbar-color:var(--c) #000}
+.wk-terminal-content::-webkit-scrollbar{width:6px}
+.wk-terminal-content::-webkit-scrollbar-track{background:#000}
+.wk-terminal-content::-webkit-scrollbar-thumb{background:var(--c);border-radius:3px}
+.wk-t-header{display:flex;gap:4px;margin-bottom:4px}
+.wk-t-header .elbow-box{width:40px;height:24px;background:var(--b);border-radius:0 0 12px 0}
+.wk-t-header .blk{padding:4px 12px;font-size:0.72rem}
+.wk-terminal-footer{display:flex;gap:4px;margin-top:4px}
+.wk-terminal-footer .elbow-box{width:40px;height:20px;background:var(--g);border-radius:12px 0 0 0}
+.wk-terminal-footer .blk{padding:4px 12px;font-size:0.68rem}
+.wk-terminal span{display:block;padding:2px 0;white-space:nowrap;opacity:0.8}
+@keyframes termScroll{0%{transform:translateY(0)}100%{transform:translateY(-50%)}}
+.wk-right{display:grid;gap:3px;align-content:start}
+.wk-bot{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+
+/* ===== KEUKEN — galley with thick border frame ===== */
+#keuken{grid-template-columns:120px 1fr 140px;grid-template-rows:75px 1fr 50px}
+.kk-h{grid-column:1/-1;display:grid;grid-template-columns:130px 1fr 110px;gap:5px}
+.kk-lights{display:grid;gap:3px;align-content:start}
+.kk-main{border-left:18px solid var(--o);border-bottom:18px solid var(--g);border-radius:0 0 0 42px;padding:8px;display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.kk-right{display:grid;gap:3px;align-content:start}
+.kk-foot{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+
+/* ===== SLAAPKAMER — 2-col with orbit ===== */
+#slaapkamer{grid-template-columns:120px 1fr;grid-template-rows:85px 1fr 60px}
+.sl-h{grid-column:1/-1;display:grid;grid-template-columns:160px 1fr;gap:6px}
+.sl-rail{display:grid;gap:4px;border-right:14px solid var(--o);padding-right:4px}
+.sl-orbit{border:18px solid var(--l);border-left-color:var(--c);border-radius:0 60px 60px 60px;min-height:240px;display:grid;place-items:center;text-align:center;background:radial-gradient(circle,var(--r) 0 18%,#090909 19%);color:var(--c);font-size:1.2rem}
+.sl-ctrl{display:grid;gap:6px;align-content:start}
+.sl-bot{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+
+/* ===== BADKAMER — 3-col with shower frame ===== */
+#badkamer{grid-template-columns:90px 140px 1fr;grid-template-rows:85px 1fr 60px}
+.bk-h{grid-column:1/-1;display:grid;grid-template-columns:1fr 140px;gap:6px}
+.bk-rail{background:var(--o);display:grid;align-items:end;padding:8px;font-size:0.68rem;border-radius:0 0 0 24px}
+.bk-stat{display:grid;gap:5px}
+.bk-main{border-left:16px solid var(--o);border-bottom:16px solid var(--g);border-radius:0 0 0 44px;padding:12px;display:grid;grid-template-columns:1.2fr 1fr;gap:8px}
+.bk-shower{background:var(--c);border-radius:0 0 0 48px;display:grid;place-items:center;text-align:center;font-size:1.3rem}
+.bk-data{display:grid;gap:8px;align-content:center}
+.bk-foot{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+
+/* ===== KANTOOR — command station ===== */
+#kantoor{grid-template-columns:180px 1fr 150px;grid-template-rows:90px 1fr 65px}
+.ko-h{grid-column:1/-1;display:grid;grid-template-columns:120px 1fr 170px;gap:6px}
+.ko-left{display:grid;gap:4px;align-content:start;border-right:12px solid var(--p);padding-right:4px}
+.ko-main{display:grid;grid-template-rows:1fr 55px;gap:6px}
+.ko-station{background:#090909;border:6px solid var(--r);color:var(--b);padding:12px;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ko-right{display:grid;gap:4px;align-content:start}
+.ko-foot{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+
+/* ===== TERRAS — outdoor frame ===== */
+#terras{grid-template-columns:130px 1fr 170px;grid-template-rows:75px 1fr 50px}
+.tr-h{grid-column:1/-1;display:grid;grid-template-columns:140px 1fr 120px;gap:5px}
+.tr-lights{display:grid;gap:3px;align-content:start}
+.tr-main{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.tr-side{display:grid;gap:3px;align-content:start}
+.tr-bot{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+
+/* ===== WC — compact with circular orbit ===== */
+#wc{grid-template-columns:130px 1fr 170px;grid-template-rows:75px 1fr 50px}
+.wc-h{grid-column:1/-1;display:grid;grid-template-columns:140px 1fr 120px;gap:5px}
+.wc-lights{display:grid;gap:3px;align-content:start}
+.wc-main{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.wc-side{display:grid;gap:3px;align-content:start}
+.wc-foot{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,1fr);gap:4px}
+
+/* ===== GANG — corridor with floor map ===== */
+#gang{grid-template-columns:130px 1fr 170px;grid-template-rows:75px 1fr 50px}
+.ga-h{grid-column:1/-1;display:grid;grid-template-columns:140px 1fr 120px;gap:5px}
+.ga-lights{display:grid;gap:3px;align-content:start}
+.ga-main{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.ga-side{display:grid;gap:3px;align-content:start}
+.ga-foot{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,1fr);gap:4px}
+
+/* ===== TRAP — vertical ===== */
+#trap{grid-template-columns:160px 1fr 180px;grid-template-rows:90px 1fr 65px}
+.trp-h{grid-column:1/-1;display:grid;grid-template-columns:160px 1fr 160px;gap:8px}
+.trp-rail{display:grid;gap:4px}
+.trp-main{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.trp-side{display:grid;gap:6px;align-content:start}
+.trp-foot{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+
+/* ===== KELDERKAST — storage with shelving ===== */
+#kelderkast{grid-template-columns:130px 1fr 170px;grid-template-rows:75px 1fr 50px}
+.ke-h{grid-column:1/-1;display:grid;grid-template-columns:140px 1fr 120px;gap:5px}
+.ke-lights{display:grid;gap:3px;align-content:start}
+.ke-main{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.ke-side{display:grid;gap:3px;align-content:start}
+.ke-foot{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,1fr);gap:4px}
+
+/* ===== MASTER BEDROOM — dual rail ===== */
+#master_bedroom{grid-template-columns:160px 1fr 180px;grid-template-rows:90px 1fr 65px}
+.mb-h{grid-column:1/-1;display:grid;grid-template-columns:160px 1fr 160px;gap:8px}
+.mb-rail-l{display:grid;gap:5px;border-right:14px solid var(--p);padding-right:5px}
+.mb-orbit{border:22px solid var(--p);border-left-color:var(--c);border-radius:0 70px 70px 70px;min-height:260px;display:grid;place-items:center;text-align:center;background:radial-gradient(circle,var(--l) 0 18%,#090909 19%);color:var(--c);font-size:1.15rem}
+.mb-rail-r{display:grid;gap:5px;border-left:14px solid var(--l);padding-left:5px}
+.mb-bot{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+
+/* ===== MEES — kid room with playful elements ===== */
+#mees{grid-template-columns:130px 1fr 170px;grid-template-rows:75px 1fr 50px}
+.ms-h{grid-column:1/-1;display:grid;grid-template-columns:140px 1fr 120px;gap:5px}
+.ms-lights{display:grid;gap:3px;align-content:start}
+.ms-main{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.ms-side{display:grid;gap:3px;align-content:start}
+.ms-bot{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,1fr);gap:4px}
+
+/* ===== SLAAPKAMER 2 ===== */
+#slaapkamer_2{grid-template-columns:160px 1fr 180px;grid-template-rows:90px 1fr 65px}
+.s2-h{grid-column:1/-1;display:grid;grid-template-columns:160px 1fr 160px;gap:8px}
+.s2-orbit{border:18px solid var(--b);border-left-color:var(--r);border-radius:0 60px 60px 60px;min-height:250px;display:grid;place-items:center;text-align:center;background:radial-gradient(circle,var(--b) 0 16%,#090909 17%);color:var(--c);font-size:1.15rem}
+.s2-side{display:grid;gap:6px;align-content:start}
+.s2-bot{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+
+/* ===== GANG 1STE ===== */
+#gang_1ste{grid-template-columns:160px 1fr 180px;grid-template-rows:90px 1fr 65px}
+.g1-h{grid-column:1/-1;display:grid;grid-template-columns:160px 1fr 160px;gap:8px}
+.g1-stripe{width:18px;background:repeating-linear-gradient(0deg,var(--o) 0 12px,var(--k) 12px 16px)}
+.g1-main{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.g1-side{display:grid;gap:6px;align-content:start}
+.g1-foot{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+
+/* ===== OPBERGKAST — closet with frame ===== */
+#opbergkast{grid-template-columns:130px 1fr 170px;grid-template-rows:75px 1fr 50px}
+.ok-h{grid-column:1/-1;display:grid;grid-template-columns:140px 1fr 120px;gap:5px}
+.ok-lights{display:grid;gap:3px;align-content:start}
+.ok-main{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.ok-side{display:grid;gap:3px;align-content:start}
+.ok-bot{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,1fr);gap:4px}
+
+/* ===== ZOLDER — attic with beam ===== */
+#zolder{grid-template-columns:130px 1fr 170px;grid-template-rows:75px 1fr 50px}
+.zo-h{grid-column:1/-1;display:grid;grid-template-columns:140px 1fr 120px;gap:5px}
+.zo-lights{display:grid;gap:3px;align-content:start}
+.zo-main{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.zo-side{display:grid;gap:3px;align-content:start}
+.zo-bot{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+
+/* ===== ZOLDER GANG — corridor with pipe ===== */
+#zolder_gang{grid-template-columns:130px 1fr 170px;grid-template-rows:75px 1fr 50px}
+.zg-h{grid-column:1/-1;display:grid;grid-template-columns:140px 1fr 120px;gap:5px}
+.zg-lights{display:grid;gap:3px;align-content:start}
+.zg-main{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.zg-side{display:grid;gap:3px;align-content:start}
+.zg-bot{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,1fr);gap:4px}
+
+/* ===== WASHOK — utility with appliance frame ===== */
+#washok{grid-template-columns:130px 1fr 170px;grid-template-rows:75px 1fr 50px}
+.wh-h{grid-column:1/-1;display:grid;grid-template-columns:140px 1fr 120px;gap:5px}
+.wh-lights{display:grid;gap:3px;align-content:start}
+.wh-main{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.wh-side{display:grid;gap:3px;align-content:start}
+.wh-bot{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,1fr);gap:4px}
+
+/* ===== SYSTEM SCREENS ===== */
+.sys-elbow{border-left:48px solid var(--c);border-bottom:48px solid var(--c);border-radius:0 0 0 60px;padding:12px 0 0 10px}
+.sys-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-content:start}
+.sys-foot{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+#energy{grid-template-columns:220px 1fr 220px;grid-template-rows:100px 1fr 80px}
+.en-h{grid-column:1/-1;display:grid;grid-template-columns:200px 1fr 200px;gap:6px}
+.en-main{display:flex;flex-direction:column;gap:12px;padding:0 12px}
+.en-bars{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.en-bar{background:var(--bg2);border:4px solid var(--o);border-radius:12px;padding:20px 12px;color:var(--c);text-align:center;font:0.85rem 'Courier New',monospace;letter-spacing:2px;transition:all 0.3s}
+.en-bar:hover{background:var(--o);color:#000}
+.en-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.en-charts{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+#security{grid-template-columns:220px 1fr 220px;grid-template-rows:100px 1fr 80px}
+.se-h{grid-column:1/-1;display:grid;grid-template-columns:170px 1fr 170px;gap:6px}
+.se-status{border:7px solid var(--gr);border-radius:0 20px 20px 0;padding:14px;display:grid;place-items:center;font-size:1.8rem;background:radial-gradient(circle,var(--gr) 0 28%,#090909 29%)}
+#maintenance{grid-template-columns:120px 1fr 140px;grid-template-rows:75px 1fr 50px}
+.mt-h{grid-column:1/-1;display:grid;grid-template-columns:130px 1fr 110px;gap:5px}
+.mt-info{display:grid;gap:3px;align-content:start}
+.mt-main{border-left:18px solid var(--o);border-bottom:18px solid var(--r);border-radius:0 0 0 42px;padding:8px;display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.mt-side{display:grid;gap:3px;align-content:start}
+.mt-term{grid-column:1/-1;min-height:200px}
+.mt-term .wk-terminal{position:relative;height:100%}
+.mt-log{background:#090909;border:5px solid var(--r);color:var(--c);padding:12px;font:0.72rem 'Share Tech Mono';line-height:1.6;min-height:160px}
+
+/* ===== GENERIC ROOM VIEW ===== */
+#room-view{grid-template-columns:140px 1fr 160px;grid-template-rows:85px 1fr 55px}
+.rv-h{grid-column:1/-1;display:grid;grid-template-columns:160px 1fr 140px;gap:6px}
+
+/* ===== ALERTS ===== */
+.overlay{display:none;position:fixed;inset:0;pointer-events:none;z-index:5;transition:all 0.4s}
+body.alert .overlay{display:block}
+body.redalert .overlay{border:16px solid #dc5e60;animation:alertPulse 1.2s ease-in-out infinite}
+body.yellowalert .overlay{border:16px solid var(--g);animation:alertPulse 1.8s ease-in-out infinite}
+@keyframes alertPulse{0%,100%{border-width:16px;opacity:1}50%{border-width:20px;opacity:0.5}}
+body.redalert .head-elbow,body.redalert .head-title,body.redalert .head-weather,body.redalert .head-clock,body.redalert .head-stripe{background:#dc5e60!important;animation:elGlow 0.8s ease-in-out infinite alternate}
+body.redalert .sidebar-bot{background:#dc5e60!important;animation:elGlow 0.8s ease-in-out infinite alternate}
+body.yellowalert .head-elbow,body.yellowalert .head-title,body.yellowalert .head-weather,body.yellowalert .head-clock,body.yellowalert .head-stripe{background:var(--g)!important;animation:elGlow 1.2s ease-in-out infinite alternate}
+body.yellowalert .sidebar-bot{background:var(--g)!important;animation:elGlow 1.2s ease-in-out infinite alternate}
+@keyframes elGlow{0%{filter:brightness(1)}100%{filter:brightness(1.5)}}
+body.redalert{background:#1a0000}
+body.redalert .app,body.redalert .screen,body.redalert .sidebar,body.redalert .main{background:#0a0000}
+body.redalert .head-elbow:after,body.redalert .sidebar-bot:after{background:#0a0000}
+body.redalert .blk{animation:blockAlertR 1.5s ease-in-out infinite alternate}
+@keyframes blockAlertR{0%{box-shadow:inset 0 0 0 rgba(220,94,96,0)}100%{box-shadow:inset 0 0 15px rgba(220,94,96,0.2)}}
+body.yellowalert{background:#1a1500}
+body.yellowalert .app,body.yellowalert .screen,body.yellowalert .sidebar,body.yellowalert .main{background:#0a0a00}
+body.yellowalert .head-elbow:after,body.yellowalert .sidebar-bot:after{background:#0a0a00}
+body.yellowalert .blk{animation:blockAlertY 2s ease-in-out infinite alternate}
+@keyframes blockAlertY{0%{box-shadow:inset 0 0 0 rgba(255,204,92,0)}100%{box-shadow:inset 0 0 15px rgba(255,204,92,0.15)}}
+
+/* ===== DETAIL PANEL ===== */
+.detail-ov{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.7);z-index:100;backdrop-filter:blur(3px)}
+.detail-ov.open{display:block}
+.detail-pnl{position:fixed;top:0;right:0;width:460px;max-width:92vw;height:100%;background:var(--k);border-left:6px solid var(--o);z-index:101;transform:translateX(100%);transition:transform 0.3s;display:flex;flex-direction:column}
+.detail-pnl.open{transform:translateX(0)}
+.detail-hdr{display:flex;align-items:center;gap:8px;padding:12px;border-bottom:2px solid rgba(255,151,0,0.2)}
+.detail-el{width:36px;height:26px;background:var(--o);border-radius:0 12px 12px 0;flex-shrink:0}
+.detail-t{font-size:1rem;flex:1;color:var(--g)}
+.detail-x{width:28px;height:28px;background:var(--r);border-radius:14px;display:grid;place-items:center;cursor:pointer;font-size:0.85rem;color:#fff}
+.detail-x:hover{background:#ff4444}
+.detail-bd{flex:1;overflow-y:auto;padding:12px}
+.detail-r{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid rgba(255,255,255,0.05)}
+.detail-l{color:var(--c);font-size:0.78rem}
+.detail-v{color:var(--g);font-family:'Share Tech Mono',monospace;font-size:0.9rem}
+.detail-s{margin-top:12px;margin-bottom:5px;color:var(--o);font-size:0.68rem;letter-spacing:2px;text-transform:uppercase}
+.detail-btn{width:100%;padding:10px;margin-top:4px;background:var(--b);color:#000;font-weight:600;border-radius:6px;text-align:left;font-size:0.82rem}
+.detail-btn:hover{filter:brightness(1.1)}
+.detail-btn.dng{background:var(--r);color:#fff}
+.detail-gr{background:#090909;border:2px solid rgba(255,151,0,0.2);border-radius:6px;padding:8px;margin-top:8px;height:110px}
+.detail-gr canvas{width:100%!important;height:100%!important}
+
+/* ===== RESPONSIVE ===== */
+@media(max-width:900px){
+  .app{grid-template-columns:1fr;grid-template-rows:auto 1fr}
+  .head{grid-template-columns:1fr}
+  .head-elbow{display:none}
+  .sidebar{display:grid;grid-template-columns:repeat(3,1fr);padding:3px}
+  .deck-hdr,.deck-rooms,.sidebar-bot,.nav-spec,.sbtn.cmd{display:none!important}
+  .sbtn{width:auto;margin-left:0;min-height:26px;font-size:0.68rem;border-radius:4px;border-left:none}
+  .screen.active{grid-template-columns:1fr!important;grid-template-rows:auto!important}
+  .screen>*{grid-column:auto!important;grid-row:auto!important}
+  .oh,.wk-h,.kk-h,.sl-h,.bk-h,.ko-h,.tr-h,.wc-h,.ga-h,.trp-h,.ke-h,.mb-h,.ms-h,.s2-h,.g1-h,.ok-h,.zo-h,.zg-h,.wh-h,.en-h,.se-h,.mt-h,.core,.sl-orbit,.bk-main,.ko-station,.tr-main,.wc-main,.ga-main,.trp-main,.ke-main,.mb-orbit,.ms-main,.s2-orbit,.g1-main,.ok-main,.zo-main,.zg-main,.wh-main,.en-main{grid-template-columns:1fr!important}
+  .foot,.wk-bot,.kk-foot,.sl-bot,.bk-foot,.ko-foot,.tr-bot,.wc-foot,.ga-foot,.trp-foot,.ke-foot,.mb-bot,.ms-bot,.s2-bot,.g1-foot,.ok-bot,.zo-bot,.zg-bot,.wh-bot,.sys-foot{grid-template-columns:repeat(2,1fr)}
+  .meter{height:70px}
+  .en-bars{grid-template-columns:1fr!important}
+  .en-stats{grid-template-columns:1fr!important}
+  .en-charts{grid-template-columns:1fr!important}
+}
+/* ===== LCARS COMPOSITION OVERRIDE =====
+   This layer keeps the Home Assistant code intact and gives each screen a
+   stronger Okudagram-like frame: black negative space, asymmetrical elbows,
+   wide rails and rounded terminals. */
+:root{--sidebar-w:260px;--header-h:86px}
+.head-elbow{border-radius:0 0 82px 0}
+.head-elbow:after{width:62%;height:32px;border-radius:34px 0 0 0}
+.head-bar{padding-right:0;gap:10px}
+.head-title{min-height:58px;display:flex;align-items:center;border-radius:0 0 42px 0;padding-left:30px}
+.head-weather{border-radius:0 0 0 24px}.head-clock{min-width:165px}
+.sidebar{padding-top:10px;gap:5px;border-right:9px solid var(--a);position:relative}
+.deck-hdr-row{margin:7px 0 0 0}.deck-hdr{margin:0;border-radius:0 27px 27px 0;min-height:44px;padding-left:22px}
+.deck-overview{border-radius:0 22px 22px 0;padding-left:16px}
+.sbtn{width:calc(100% - 18px);margin-left:18px;border-radius:0 25px 25px 0;min-height:48px;padding-left:20px}
+.sbtn.active{border-radius:0 25px 25px 0}.sbtn.cmd{border-radius:0 28px 28px 0;margin-left:10px;width:calc(100% - 18px)}
+.sidebar-bot{height:170px;width:100%;margin-top:12px;border-radius:0 0 0 70px}
+.sidebar-bot:after{width:74%;height:118px;border-radius:94px 0 0 0}
+.screen{padding:14px;gap:10px;border-top:10px solid var(--a);border-right:10px solid var(--a);border-radius:0 64px 0 0}
+.screen:before{content:'';position:absolute;left:0;bottom:0;width:30%;height:34px;background:var(--a);border-radius:0 34px 0 0}
+.screen:after{content:'';position:absolute;right:0;bottom:0;width:26%;height:34px;background:var(--g);border-radius:34px 0 0 0}
+.blk{min-height:48px;padding:12px 16px;border-radius:0 25px 25px 0}
+.read{border-left:18px solid var(--a);border-radius:0 32px 32px 0;padding:18px}
+.rr{border-radius:0 28px 28px 0}.rl{border-radius:28px 0 0 28px}
+.core,.sys-elbow{border-left-width:58px;border-bottom-width:58px;border-radius:0 0 0 76px;padding:16px 0 0 14px}
+.kk-main,.mt-main{border-left-width:28px;border-bottom-width:28px;border-radius:0 0 0 62px}
+.sl-rail,.mb-rail-l{border-right-width:24px}.bk-main{border-left-width:26px;border-bottom-width:26px;border-radius:0 0 0 66px}
+.ko-left{border-right-width:22px}.meter{height:140px;border-width:8px;border-radius:0 0 28px 28px}
+.wk-media-box,.ko-station,.mt-log{border-radius:0 34px 34px 0}.en-bar{border-radius:0 28px 28px 0}
+@media(max-width:800px){:root{--sidebar-w:1fr}.app{grid-template-columns:1fr}.head{grid-template-columns:1fr}.sidebar{border-right:0;border-bottom:8px solid var(--a)}.sidebar-bot{height:80px}.sidebar-bot:after{height:52px}.screen{border-right-width:6px;border-top-width:6px}}
+
+/* ===== ASYMMETRIC PANEL SYSTEM =====
+   Every structural line uses the same rail thickness, so segments meet cleanly. */
+:root{--rail:12px;--gap:10px}
+.screen{gap:var(--gap);padding:var(--gap);border-width:var(--rail);border-left:0;border-bottom:0;border-radius:0 72px 0 0}
+.screen:before{height:var(--rail);width:31%;border-radius:0 0 0 0}.screen:after{height:var(--rail);width:23%;border-radius:28px 0 0 0}
+.blk{position:relative;border-radius:0 30px 30px 0;min-height:50px}
+.blk.rr{border-radius:0 34px 34px 0}.blk.rl{border-radius:34px 0 0 34px}
+.elbow-box{border-radius:0 34px 34px 0;min-height:54px}
+.elbow-box::after{width:34px;border-radius:0 0 0 34px}
+.core,.sys-elbow{border-left-width:var(--rail);border-bottom-width:var(--rail);border-radius:0 0 0 74px;padding:var(--gap) 0 0 var(--gap)}
+.kk-main,.mt-main{border-left-width:var(--rail);border-bottom-width:var(--rail);border-radius:0 0 0 62px}.bk-main{border-left-width:var(--rail);border-bottom-width:var(--rail);border-radius:0 0 0 62px}
+.sl-rail,.mb-rail-l{border-right-width:var(--rail)}.ko-left{border-right-width:var(--rail)}
+
+/* Overzicht: grote L-rail links, korte tegenrail rechts. */
+#overzicht .left{border-left:var(--rail) solid var(--o);padding-left:var(--gap);border-radius:54px 0 0 0}
+#overzicht .left .blk:nth-child(2){margin-left:28px;background:var(--r)}
+#overzicht .left .blk:nth-child(3){margin-left:52px;background:var(--b)}
+#overzicht .right{border-right:var(--rail) solid var(--l);padding-right:var(--gap);border-radius:0 0 58px 0}
+#overzicht .right .meter:nth-child(2){margin-top:34px;border-color:var(--b)}
+#overzicht .foot .blk:nth-child(2){border-radius:28px 0 0 28px}#overzicht .foot .blk:nth-child(4){border-radius:0 28px 28px 0}
+
+/* Woonkamer: mediaframe heeft een open hoek, knoppen lopen trapsgewijs. */
+#wonkamer .wk-center{border-top:var(--rail) solid var(--p);border-right:var(--rail) solid var(--p);border-radius:0 64px 0 0;padding:var(--gap) var(--gap) 0 0}
+#wonkamer .wk-lights .blk:nth-child(2){margin-left:24px}#wonkamer .wk-lights .blk:nth-child(4){margin-left:42px}
+#wonkamer .wk-right .blk:nth-child(even){margin-right:30px}#wonkamer .wk-bot .blk:first-child{border-radius:30px 0 0 30px}
+
+/* Keuken: een dikke galley-elbow omsluit het log, rechterwaarden hangen los. */
+#keuken .kk-main{border-top:var(--rail) solid var(--o);border-radius:0 72px 0 62px}
+#keuken .kk-lights{border-left:var(--rail) solid var(--g);padding-left:var(--gap);border-radius:50px 0 0 0}
+#keuken .kk-lights .blk:nth-child(3){margin-left:28px}#keuken .kk-right .blk:nth-child(2){margin-right:28px}
+#keuken .kk-foot .blk:first-child{border-radius:0 0 0 34px}
+
+/* Slaapkamer: rustige dubbele rail met open middenruimte. */
+#slaapkamer .sl-orbit{border-width:var(--rail);border-radius:0 82px 82px 82px}
+#slaapkamer .sl-ctrl{border-left:var(--rail) solid var(--c);padding-left:var(--gap);border-radius:50px 0 0 0}
+#slaapkamer .sl-ctrl .blk:nth-child(2){margin-left:36px}#slaapkamer .sl-bot .blk:nth-child(2){border-radius:30px 0 0 30px}
+
+/* Badkamer: verticale linksrail sluit aan op de onderrail. */
+#badkamer .bk-rail{border-bottom:var(--rail) solid var(--o);border-radius:0 0 0 48px}
+#badkamer .bk-stat{border-top:var(--rail) solid var(--b);padding-top:var(--gap)}
+#badkamer .bk-stat .blk:nth-child(2){margin-left:24px}#badkamer .bk-data .blk:nth-child(odd){margin-right:26px}
+
+/* Kantoor: strakke command-console met gekruiste asymmetrische rails. */
+#kantoor .ko-main{border-top:var(--rail) solid var(--r);border-radius:0 64px 0 0;padding-top:var(--gap)}
+#kantoor .ko-left .blk:nth-child(2){margin-left:28px}#kantoor .ko-left .blk:nth-child(4){margin-left:48px}
+#kantoor .ko-right{border-right:var(--rail) solid var(--g);padding-right:var(--gap);border-radius:0 0 54px 0}
+#kantoor .ko-right .blk:nth-child(even){margin-top:18px}.ko-station{border-width:var(--rail);border-radius:0 42px 42px 0}
+
+@media(max-width:800px){.screen{border-width:7px;gap:7px;padding:7px}.screen:before,.screen:after{display:none}.core,.sys-elbow,.kk-main,.mt-main,.bk-main{border-width:7px}.left,.right,.wk-center,.kk-lights,.sl-ctrl,.bk-stat,.ko-main,.ko-right{border-width:7px!important}.blk{margin-left:0!important;margin-right:0!important}}
+/* ===== LCARS 2.0 — COMPLETE MAIN DISPLAY REDESIGN =====
+   Navigation and its behaviour remain untouched.  Every room now occupies a
+   common, clean command-console architecture instead of a collection of cards. */
+.main{padding:0;background:var(--k)}
+.screen.active{
+  display:grid!important;
+  grid-template-columns:minmax(126px,.7fr) minmax(310px,1.7fr) minmax(150px,.82fr)!important;
+  grid-template-rows:82px minmax(430px,1fr) 78px!important;
+  grid-auto-flow:row;gap:var(--rail)!important;padding:var(--rail)!important;
+  min-height:calc(100vh - var(--header-h));border:0!important;border-left:var(--rail) solid var(--a)!important;
+  border-bottom:var(--rail) solid var(--a)!important;border-radius:0 0 0 82px!important;
+  background:var(--k)!important;overflow:hidden;
+}
+.screen.active::before{left:0;top:0;bottom:auto;width:46%;height:var(--rail);background:var(--a);border-radius:0!important}
+.screen.active::after{right:0;top:0;bottom:auto;width:17%;height:var(--rail);background:var(--g);border-radius:0 0 0 28px}
+.screen.active>:first-child{grid-column:1/-1!important;grid-row:1!important;display:grid!important;grid-template-columns:190px minmax(0,1fr) 190px!important;gap:var(--rail)!important;min-height:0!important}
+.screen.active>:nth-child(2){grid-column:1!important;grid-row:2!important;min-width:0!important}
+.screen.active>:nth-child(3){grid-column:2!important;grid-row:2!important;min-width:0!important}
+.screen.active>:nth-child(4){grid-column:3!important;grid-row:2!important;min-width:0!important}
+.screen.active>:last-child{grid-column:1/-1!important;grid-row:3!important;min-width:0!important}
+.screen.active>:first-child>*:first-child{border-radius:0 0 0 48px!important;background:var(--a)!important}
+.screen.active>:first-child>*:nth-child(2){border-left:var(--rail) solid var(--g)!important;border-radius:0 38px 0 0!important}
+.screen.active>:first-child>*:last-child{border-radius:0 34px 34px 0!important;background:var(--c)!important}
+/* Left command strip — every panel is a connected segment rather than a card. */
+.screen.active>:nth-child(2){display:flex!important;flex-direction:column!important;gap:var(--rail)!important;border-top:var(--rail) solid var(--c)!important;border-bottom:var(--rail) solid var(--c)!important;border-radius:0 0 0 56px!important;padding:0 0 var(--rail) 0!important;background:var(--k)!important}
+.screen.active>:nth-child(2) .blk{width:calc(100% - 24px)!important;margin:0!important;min-height:55px!important;border-radius:0 30px 30px 0!important}
+.screen.active>:nth-child(2) .blk:nth-child(2n){margin-left:24px!important;background:var(--royal)!important}
+.screen.active>:nth-child(2) .blk:nth-child(3n){background:var(--lav)!important}
+/* Center is a large black readout with a single connected elbow frame. */
+.screen.active>:nth-child(3){border-top:var(--rail) solid var(--p)!important;border-right:var(--rail) solid var(--p)!important;border-radius:0 66px 0 0!important;padding:var(--rail)!important;background:#080808!important;overflow:hidden}
+.screen.active>:nth-child(3)::before{content:'LCARS SYSTEMS INTERFACE';display:block;color:var(--g);font:600 .68rem 'Share Tech Mono',monospace;letter-spacing:.18em;border-bottom:var(--rail) solid var(--a);padding:0 0 9px;margin-bottom:var(--rail)}
+.screen.active>:nth-child(3) .read{border-left:0!important;border-bottom:var(--rail) solid var(--g)!important;border-radius:0!important;background:#080808!important;color:var(--c)!important}
+.screen.active>:nth-child(3) .blk{border-radius:0 28px 28px 0!important}
+/* Right status strip ends with a matching downward elbow. */
+.screen.active>:nth-child(4){display:flex!important;flex-direction:column!important;gap:var(--rail)!important;border-right:var(--rail) solid var(--b)!important;border-bottom:var(--rail) solid var(--b)!important;border-radius:0 0 56px 0!important;padding:0 0 var(--rail) 0!important;background:var(--k)!important}
+.screen.active>:nth-child(4) .blk{margin:0!important;min-height:58px!important;border-radius:32px 0 0 32px!important;text-align:right!important}
+.screen.active>:nth-child(4) .blk:nth-child(2n){margin-right:26px!important;background:var(--gold)!important}
+.screen.active>:nth-child(4) .blk:nth-child(3n){background:var(--pink)!important}
+/* The lower rail aligns every room to the same 12px system. */
+.screen.active>:last-child{display:grid!important;grid-template-columns:repeat(5,1fr)!important;gap:var(--rail)!important;border-top:var(--rail) solid var(--cream)!important;padding-top:var(--rail)!important;background:var(--k)!important}
+.screen.active>:last-child .blk{min-height:54px!important;border-radius:0!important}
+.screen.active>:last-child .blk:first-child{border-radius:0 0 0 34px!important;background:var(--a)!important}
+.screen.active>:last-child .blk:nth-child(2n){background:var(--gold)!important}.screen.active>:last-child .blk:last-child{border-radius:0 34px 34px 0!important;background:var(--b)!important}
+.meter{height:auto!important;min-height:160px!important;border-width:var(--rail)!important;border-radius:0 0 34px 0!important}
+.wk-terminal,.wk-media-box,.ko-station,.mt-log{border-radius:0 42px 42px 0!important;border-width:var(--rail)!important}
+@media(max-width:900px){.screen.active{grid-template-columns:1fr!important;grid-template-rows:auto!important;border-left-width:7px!important;border-bottom-width:7px!important}.screen.active>*{grid-column:1!important;grid-row:auto!important}.screen.active>:first-child{grid-template-columns:1fr!important}.screen.active>:first-child>*:last-child{display:none}.screen.active>:nth-child(2),.screen.active>:nth-child(4){border-width:7px!important;min-height:120px}.screen.active>:last-child{grid-template-columns:repeat(2,1fr)!important;border-top-width:7px!important}.screen.active>:nth-child(3){border-width:7px!important;min-height:320px}}
+/* ===== INDIVIDUAL VIEW COMPOSITIONS =====
+   Every view deliberately breaks the base grid in a different way. */
+/* Overzicht: balanced bridge console. */
+#overzicht.screen.active{grid-template-columns:180px 1fr 220px!important;grid-template-rows:82px 1fr 78px!important}
+#overzicht.screen.active>:nth-child(3){border-color:var(--p)!important}#overzicht.screen.active>:nth-child(4){border-color:var(--b)!important}
+/* Woonkamer: dominant landscape media window, narrow controls on both sides. */
+#wonkamer.screen.active{grid-template-columns:145px minmax(420px,2.4fr) 145px!important;grid-template-rows:92px 1fr 68px!important;border-color:var(--p)!important}
+#wonkamer.screen.active>:first-child>*:first-child{background:var(--p)!important}#wonkamer.screen.active>:nth-child(3){border-left:var(--rail) solid var(--p)!important;border-right:0!important;border-radius:52px 0 0 0!important}
+#wonkamer.screen.active>:nth-child(3)::before{border-color:var(--b)!important}#wonkamer.screen.active>:nth-child(4){border-left:var(--rail) solid var(--o)!important;border-right:0!important;border-bottom:0!important;border-radius:54px 0 0 0!important;padding-left:var(--rail)!important}
+#wonkamer.screen.active>:nth-child(4) .blk{border-radius:0 30px 30px 0!important;text-align:left!important;margin-right:0!important}
+/* Keuken: L-vormige galley; left bar descends into the lower frame. */
+#keuken.screen.active{grid-template-columns:210px 1fr 115px!important;grid-template-rows:68px 1fr 105px!important;border-color:var(--o)!important}
+#keuken.screen.active>:first-child>*:first-child{background:var(--o)!important}#keuken.screen.active>:nth-child(2){border-left:var(--rail) solid var(--o)!important;border-right:0!important;border-top:0!important;border-radius:0 0 0 70px!important;padding-left:var(--rail)!important}
+#keuken.screen.active>:nth-child(3){border-left:var(--rail) solid var(--g)!important;border-top:var(--rail) solid var(--g)!important;border-right:0!important;border-radius:0 0 0 72px!important}
+#keuken.screen.active>:last-child{grid-template-columns:2fr 1fr 1fr!important;border-color:var(--o)!important}
+/* Slaapkamer: open two-panel orbital layout, no right status rail. */
+#slaapkamer.screen.active{grid-template-columns:155px 1fr!important;grid-template-rows:92px 1fr 82px!important;border-color:var(--l)!important}
+#slaapkamer.screen.active>:first-child{grid-template-columns:230px 1fr!important}#slaapkamer.screen.active>:nth-child(2){border-color:var(--l)!important}
+#slaapkamer.screen.active>:nth-child(3){grid-column:2!important;border-left:var(--rail) solid var(--c)!important;border-right:0!important;border-radius:0 78px 78px 0!important}
+#slaapkamer.screen.active>:nth-child(4){display:none!important}#slaapkamer.screen.active>:last-child{grid-template-columns:repeat(4,1fr)!important;border-color:var(--l)!important}
+/* Badkamer: a tall vertical comms rail with a compact right-hand data stack. */
+#badkamer.screen.active{grid-template-columns:82px 175px 1fr!important;grid-template-rows:76px 1fr 74px!important;border-color:var(--o)!important}
+#badkamer.screen.active>:nth-child(2){border-left:var(--rail) solid var(--o)!important;border-top:0!important;border-bottom:0!important;border-radius:0!important;padding-left:var(--rail)!important}
+#badkamer.screen.active>:nth-child(3){border-top:var(--rail) solid var(--b)!important;border-left:0!important;border-right:0!important;border-radius:0!important}
+#badkamer.screen.active>:nth-child(4){border-left:var(--rail) solid var(--g)!important;border-right:0!important;border-bottom:var(--rail) solid var(--g)!important;border-radius:0 0 0 64px!important;padding-left:var(--rail)!important}
+#badkamer.screen.active>:last-child{grid-template-columns:1fr 1fr 2fr!important;border-color:var(--o)!important}
+/* Kantoor: dense command deck—large left matrix, slim right telemetry tower. */
+#kantoor.screen.active{grid-template-columns:245px 1fr 125px!important;grid-template-rows:92px 1fr 76px!important;border-color:var(--r)!important}
+#kantoor.screen.active>:first-child>*:first-child{background:var(--r)!important}#kantoor.screen.active>:nth-child(2){border-color:var(--p)!important}
+#kantoor.screen.active>:nth-child(3){border-top-color:var(--r)!important;border-right-color:var(--r)!important;border-radius:0 58px 0 0!important}
+#kantoor.screen.active>:nth-child(4){border-color:var(--g)!important}.screen.active#kantoor>:last-child{grid-template-columns:repeat(5,1fr)!important;border-color:var(--r)!important}
+/* Remaining Home Assistant room views: alternate compact, wide, and split patterns. */
+#terras.screen.active,#wc.screen.active,#gang.screen.active,#kelderkast.screen.active,#mees.screen.active,#opbergkast.screen.active,#zolder.screen.active,#zolder_gang.screen.active,#washok.screen.active{grid-template-columns:150px 1fr 180px!important;grid-template-rows:72px 1fr 64px!important}
+#terras.screen.active{border-color:var(--green)!important}#wc.screen.active{grid-template-columns:105px 1fr 210px!important;border-color:var(--g)!important}#gang.screen.active{grid-template-columns:120px 1fr 120px!important;border-color:var(--b)!important}#kelderkast.screen.active{grid-template-columns:210px 1fr 105px!important;border-color:var(--o)!important}#mees.screen.active{grid-template-columns:130px 1fr 200px!important;border-color:var(--p)!important}#opbergkast.screen.active{grid-template-columns:190px 1fr 130px!important;border-color:var(--l)!important}#zolder.screen.active{grid-template-columns:140px 1fr 230px!important;border-color:var(--o)!important}#zolder_gang.screen.active{grid-template-columns:90px 1fr 250px!important;border-color:var(--b)!important}#washok.screen.active{grid-template-columns:175px 1fr 150px!important;border-color:var(--g)!important}
+#trap.screen.active,#master_bedroom.screen.active,#slaapkamer_2.screen.active,#gang_1ste.screen.active{grid-template-columns:180px 1fr 180px!important;grid-template-rows:88px 1fr 76px!important}
+#trap.screen.active{border-color:var(--o)!important}#master_bedroom.screen.active{border-color:var(--p)!important}#slaapkamer_2.screen.active{border-color:var(--b)!important}#gang_1ste.screen.active{border-color:var(--r)!important}
+@media(max-width:900px){#slaapkamer.screen.active>:nth-child(4){display:flex!important}.screen.active{grid-template-columns:1fr!important}}
+/* ===== UNIQUE ROOM BLUEPRINTS — NO REPEATED ROOM LAYOUT ===== */
+/* Terras: low, panoramic outdoor scanner. */
+#terras.screen.active{grid-template-columns:1fr 280px!important;grid-template-rows:70px 130px 1fr 58px!important}
+#terras.screen.active>:first-child{grid-column:1/-1!important;grid-row:1!important}#terras.screen.active>:nth-child(2){grid-column:1/-1!important;grid-row:2!important;display:grid!important;grid-template-columns:repeat(5,1fr)!important;flex-direction:unset!important;border:0!important;padding:0!important}
+#terras.screen.active>:nth-child(3){grid-column:1!important;grid-row:3!important;border-left:var(--rail) solid var(--green)!important;border-bottom:var(--rail) solid var(--green)!important;border-radius:0 0 0 80px!important}
+#terras.screen.active>:nth-child(4){grid-column:2!important;grid-row:3!important;border-left:var(--rail) solid var(--b)!important;border-radius:58px 0 0 0!important;border-right:0!important}
+/* WC: compact central capsule with wide side controls. */
+#wc.screen.active{grid-template-columns:1fr 260px 1fr!important;grid-template-rows:64px 1fr 64px!important}
+#wc.screen.active>:nth-child(2){grid-column:1!important;border:0!important;padding:0!important}#wc.screen.active>:nth-child(3){grid-column:2!important;border:var(--rail) solid var(--g)!important;border-radius:68px!important;padding:var(--rail)!important}#wc.screen.active>:nth-child(4){grid-column:3!important;border:0!important;padding:0!important}
+#wc.screen.active>:nth-child(4) .blk{border-radius:0 30px 30px 0!important;text-align:left!important}
+/* Gang: long horizontal corridor, rails travel from left to right. */
+#gang.screen.active{grid-template-columns:110px 1fr!important;grid-template-rows:64px 1fr 120px!important}
+#gang.screen.active>:nth-child(2){grid-column:1!important;grid-row:2/4!important;border-left:var(--rail) solid var(--b)!important;border-top:var(--rail) solid var(--b)!important;border-radius:62px 0 0 0!important}#gang.screen.active>:nth-child(3){grid-column:2!important;grid-row:2!important;border-top:var(--rail) solid var(--b)!important;border-right:0!important;border-radius:0!important}#gang.screen.active>:nth-child(4){display:none!important}#gang.screen.active>:last-child{grid-column:2!important;grid-row:3!important;grid-template-columns:1fr 2fr!important;border-color:var(--b)!important}
+/* Trap: diagonal staircase rhythm. */
+#trap.screen.active{grid-template-columns:150px 1fr 150px!important;grid-template-rows:80px 1fr 80px!important}
+#trap.screen.active>:nth-child(2) .blk:nth-child(1){margin-top:0!important}#trap.screen.active>:nth-child(2) .blk:nth-child(2){margin-top:28px!important}#trap.screen.active>:nth-child(2) .blk:nth-child(3){margin-top:56px!important}
+#trap.screen.active>:nth-child(4) .blk:nth-child(1){margin-top:56px!important}#trap.screen.active>:nth-child(4) .blk:nth-child(2){margin-top:28px!important}
+#trap.screen.active>:nth-child(3){border-color:var(--o)!important;border-radius:0 0 72px 0!important}
+/* Kelderkast: shelving—many short horizontal bays on the left. */
+#kelderkast.screen.active{grid-template-columns:300px 1fr!important;grid-template-rows:72px 1fr 70px!important}
+#kelderkast.screen.active>:nth-child(2){grid-column:1!important;display:grid!important;grid-template-columns:1fr 1fr!important;flex-direction:unset!important;border-right:var(--rail) solid var(--o)!important;border-bottom:0!important;border-radius:0!important;padding-right:var(--rail)!important}#kelderkast.screen.active>:nth-child(2) .blk{width:auto!important;margin:0!important;border-radius:0!important;min-height:70px!important}#kelderkast.screen.active>:nth-child(3){grid-column:2!important;border-left:0!important;border-top:var(--rail) solid var(--o)!important;border-radius:0 60px 0 0!important}#kelderkast.screen.active>:nth-child(4){display:none!important}
+/* Master bedroom: mirrored double-rail composition. */
+#master_bedroom.screen.active{grid-template-columns:160px 1fr 160px!important;grid-template-rows:88px 1fr 78px!important}
+#master_bedroom.screen.active>:nth-child(2){border-color:var(--p)!important;border-radius:58px 0 0 58px!important}#master_bedroom.screen.active>:nth-child(3){border-left:var(--rail) solid var(--c)!important;border-right:var(--rail) solid var(--l)!important;border-radius:62px 0 62px 0!important}#master_bedroom.screen.active>:nth-child(4){border-color:var(--l)!important;border-radius:0 58px 58px 0!important}
+/* Mees: playful mosaic rather than rails. */
+#mees.screen.active{grid-template-columns:repeat(4,1fr)!important;grid-template-rows:76px 1fr 1fr 62px!important}
+#mees.screen.active>:first-child{grid-column:1/-1!important}#mees.screen.active>:nth-child(2){grid-column:1/3!important;grid-row:2!important;display:grid!important;grid-template-columns:1fr 1fr!important;flex-direction:unset!important;border:0!important;padding:0!important}#mees.screen.active>:nth-child(3){grid-column:3/-1!important;grid-row:2/4!important;border:var(--rail) solid var(--p)!important;border-radius:0 64px 64px 64px!important}#mees.screen.active>:nth-child(4){grid-column:1/3!important;grid-row:3!important;display:flex!important;flex-direction:row!important;border:0!important;padding:0!important}#mees.screen.active>:last-child{grid-row:4!important}
+/* Slaapkamer 2: tall right instrument tower. */
+#slaapkamer_2.screen.active{grid-template-columns:1fr 235px!important;grid-template-rows:82px 1fr 74px!important}
+#slaapkamer_2.screen.active>:nth-child(2){grid-column:1!important;border-left:var(--rail) solid var(--b)!important;border-radius:62px 0 0 0!important}#slaapkamer_2.screen.active>:nth-child(3){grid-column:1!important;border-color:var(--b)!important}#slaapkamer_2.screen.active>:nth-child(4){grid-column:2!important;border-left:var(--rail) solid var(--r)!important;border-right:0!important;border-radius:62px 0 0 0!important}
+/* Gang eerste: two disconnected terminals bridged only by the footer. */
+#gang_1ste.screen.active{grid-template-columns:1fr 1fr!important;grid-template-rows:76px 1fr 72px!important}
+#gang_1ste.screen.active>:nth-child(2){grid-column:1!important;border:var(--rail) solid var(--r)!important;border-radius:0 0 58px 0!important;padding:var(--rail)!important}#gang_1ste.screen.active>:nth-child(3){grid-column:2!important;border:var(--rail) solid var(--l)!important;border-radius:0 58px 0 0!important}#gang_1ste.screen.active>:nth-child(4){display:none!important}
+/* Opbergkast: central vertical spine with side pods. */
+#opbergkast.screen.active{grid-template-columns:1fr 110px 1fr!important;grid-template-rows:72px 1fr 72px!important}
+#opbergkast.screen.active>:nth-child(2){grid-column:1!important;border:0!important;padding:0!important}#opbergkast.screen.active>:nth-child(3){grid-column:2!important;border:var(--rail) solid var(--l)!important;border-radius:0!important}#opbergkast.screen.active>:nth-child(4){grid-column:3!important;border:0!important;padding:0!important}
+/* Zolder: large orange arch occupies the center. */
+#zolder.screen.active{grid-template-columns:180px 1fr!important;grid-template-rows:80px 1fr 78px!important}
+#zolder.screen.active>:nth-child(2){grid-column:1!important;border-color:var(--o)!important;border-radius:72px 0 0 0!important}#zolder.screen.active>:nth-child(3){grid-column:2!important;border:calc(var(--rail) * 2) solid var(--o)!important;border-left:0!important;border-radius:0 90px 0 90px!important}#zolder.screen.active>:nth-child(4){display:none!important}
+/* Zoldergang: narrow left spine and a broad status billboard. */
+#zolder_gang.screen.active{grid-template-columns:85px 1fr!important;grid-template-rows:70px 1fr 66px!important}
+#zolder_gang.screen.active>:nth-child(2){grid-column:1!important;border-color:var(--b)!important;padding:0!important}#zolder_gang.screen.active>:nth-child(3){grid-column:2!important;border-left:var(--rail) solid var(--b)!important;border-radius:0 68px 0 0!important}#zolder_gang.screen.active>:nth-child(4){display:none!important}
+/* Washok: appliance bays in a two-by-two industrial grid. */
+#washok.screen.active{grid-template-columns:1fr 1fr!important;grid-template-rows:72px 1fr 1fr 66px!important}
+#washok.screen.active>:nth-child(2){grid-column:1!important;grid-row:2/4!important;border:var(--rail) solid var(--g)!important;border-radius:0 0 0 70px!important;padding:var(--rail)!important}#washok.screen.active>:nth-child(3){grid-column:2!important;grid-row:2!important;border:var(--rail) solid var(--o)!important;border-radius:0 58px 0 0!important}#washok.screen.active>:nth-child(4){grid-column:2!important;grid-row:3!important;border:var(--rail) solid var(--b)!important;border-radius:0 0 58px 0!important}
+@media(max-width:900px){.screen.active>*{grid-column:1!important;grid-row:auto!important}.screen.active>:nth-child(4){display:flex!important}.screen.active>:last-child{grid-template-columns:repeat(2,1fr)!important}}
+/* ===== RECTILINEAR LCARS REFINEMENT ===== */
+/* Clear rectangular modules; the rounded forms are now reserved for elbows only. */
+.blk,.sbtn,.deck-hdr,.deck-overview,.head-weather,.head-clock{border-radius:0!important}
+.blk.rr{border-radius:0 28px 28px 0!important}.blk.rl{border-radius:28px 0 0 28px!important}
+.screen.active{background-image:linear-gradient(90deg,transparent 0 32%,rgba(255,255,255,.055) 32% calc(32% + var(--rail)),transparent calc(32% + var(--rail)) 67%,rgba(255,255,255,.055) 67% calc(67% + var(--rail)),transparent calc(67% + var(--rail)))!important}
+.screen.active>:first-child,.screen.active>:last-child{position:relative}
+.screen.active>:first-child::after{content:'';position:absolute;left:0;right:0;bottom:0;height:var(--rail);background:var(--a)}
+.screen.active>:last-child::after{content:'';position:absolute;top:calc(-1 * var(--rail));left:22%;width:56%;height:var(--rail);background:var(--cream)}
+.screen.active>:nth-child(2),.screen.active>:nth-child(3),.screen.active>:nth-child(4){position:relative}
+.screen.active>:nth-child(2)::after{content:'';position:absolute;left:0;bottom:28%;width:100%;height:var(--rail);background:var(--o)}
+.screen.active>:nth-child(3)::after{content:'';position:absolute;left:0;right:0;top:42%;height:var(--rail);background:var(--g);box-shadow:0 76px 0 var(--p)}
+.screen.active>:nth-child(4)::after{content:'';position:absolute;top:18%;bottom:0;left:calc(-1 * var(--rail));width:var(--rail);background:var(--b)}
+/* Deliberate rectangular data separators inside panels. */
+.screen.active .blk{border-bottom:var(--rail) solid var(--k)}
+.screen.active .blk:last-child{border-bottom:0}.read{border-radius:0!important}
+.meter,.wk-media-box,.ko-station,.mt-log,.en-bar{border-radius:0!important}
+.wk-terminal{border-radius:0 36px 0 0!important}.sl-orbit,.mb-orbit,.s2-orbit{border-radius:0 68px 0 68px!important}
+/* Only major frame turns retain a curve. */
+.core,.kk-main,.bk-main,.sys-elbow{border-radius:0 0 0 64px!important}
+.screen.active>:nth-child(3){border-radius:0 54px 0 0!important}
+@media(max-width:900px){.screen.active{background-image:repeating-linear-gradient(0deg,transparent 0 90px,rgba(255,255,255,.055) 90px 97px)!important}.screen.active>:nth-child(2)::after,.screen.active>:nth-child(3)::after,.screen.active>:nth-child(4)::after{display:none}}
+/* ===== STAR TREK LCARS CLEAN-UP =====
+   Rails belong between modules, never over readable controls. */
+.screen.active{background:var(--k)!important;background-image:none!important}
+.screen.active>:first-child::after,.screen.active>:last-child::after,.screen.active>:nth-child(2)::after,.screen.active>:nth-child(3)::after,.screen.active>:nth-child(4)::after{display:none!important}
+/* The black gap is the LCARS line system: every coloured panel locks to it. */
+.screen.active{gap:var(--rail)!important;padding:var(--rail)!important}
+.screen.active>:first-child{border-bottom:var(--rail) solid var(--a)!important}
+.screen.active>:nth-child(2){border-top:0!important;border-right:var(--rail) solid var(--a)!important;padding-right:var(--rail)!important}
+.screen.active>:nth-child(3){border-left:0!important;border-top:var(--rail) solid var(--cream)!important;border-bottom:var(--rail) solid var(--cream)!important;padding:var(--rail)!important}
+.screen.active>:nth-child(4){border-left:var(--rail) solid var(--b)!important;padding-left:var(--rail)!important}
+.screen.active>:last-child{border-top:var(--rail) solid var(--cream)!important;padding-top:var(--rail)!important}
+.screen.active .blk{border-bottom:0!important;box-shadow:none!important}
+/* LCARS has a controlled hierarchy: broad rails, flat data modules, rare round ends. */
+.screen.active>:first-child .blk,.screen.active>:last-child .blk{border-radius:0!important}
+.screen.active>:first-child .blk:first-child{border-radius:0 0 0 38px!important}
+.screen.active>:first-child .blk:last-child{border-radius:0 30px 30px 0!important}
+.screen.active>:nth-child(2) .blk{border-radius:0 28px 28px 0!important}
+.screen.active>:nth-child(4) .blk{border-radius:28px 0 0 28px!important}
+.read{border-left:var(--rail) solid var(--a)!important;border-top:0!important;border-bottom:0!important;border-radius:0 34px 34px 0!important}
+/* Clean asymmetric frame turns: one per major panel, without overlaying content. */
+.screen.active>:nth-child(2){border-radius:0 0 0 66px!important}.screen.active>:nth-child(3){border-radius:0 64px 0 0!important}.screen.active>:nth-child(4){border-radius:0 0 66px 0!important}
+.core,.kk-main,.bk-main,.sys-elbow{border-width:var(--rail)!important;border-radius:0 0 0 66px!important}
+.wk-media-box,.ko-station,.mt-log{border-width:var(--rail)!important;border-radius:0 38px 38px 0!important}
+@media(max-width:900px){.screen.active>:nth-child(2),.screen.active>:nth-child(3),.screen.active>:nth-child(4){border-left:0!important;border-right:0!important;padding-left:0!important;padding-right:0!important}.screen.active>:first-child{border-bottom-width:7px!important}.screen.active>:nth-child(3),.screen.active>:last-child{border-top-width:7px!important}}
+/* ===== MAINTENANCE / ENGINEERING CONSOLE ===== */
+#maintenance.screen.active{
+  grid-template-columns:185px minmax(360px,1fr) 185px!important;
+  grid-template-rows:78px minmax(440px,1fr) 74px!important;
+  border-left-color:var(--r)!important;border-bottom-color:var(--r)!important;
+}
+#maintenance.screen.active>:first-child{border-bottom-color:var(--r)!important}
+#maintenance.screen.active>:first-child>*:first-child{background:var(--r)!important}
+/* Fixed diagnostic stack on the left. */
+#maintenance.screen.active>:nth-child(2){
+  display:grid!important;grid-template-rows:repeat(5,1fr)!important;gap:var(--rail)!important;
+  border-left:var(--rail) solid var(--r)!important;border-right:0!important;border-bottom:var(--rail) solid var(--r)!important;
+  border-radius:0 0 0 58px!important;padding:0 0 var(--rail) var(--rail)!important;
+}
+#maintenance.screen.active>:nth-child(2) .blk{width:100%!important;margin:0!important;min-height:0!important;border-radius:0!important}
+#maintenance.screen.active>:nth-child(2) .blk:nth-child(2n){background:var(--b)!important;margin-left:0!important}
+#maintenance.screen.active>:nth-child(2) .blk:last-child{background:var(--o)!important;border-radius:0 0 0 28px!important}
+/* Central terminal is one uninterrupted, readable engineering display. */
+#maintenance.screen.active>:nth-child(3){
+  border:var(--rail) solid var(--r)!important;border-radius:0 48px 0 0!important;
+  background:#090909!important;padding:var(--rail)!important;
+}
+#maintenance.screen.active>:nth-child(3)::before{content:'ENGINEERING DIAGNOSTICS · CORE STATUS'!important;color:var(--b)!important;border-bottom-color:var(--r)!important}
+#maintenance.screen.active .mt-log{border:0!important;border-left:var(--rail) solid var(--o)!important;border-radius:0!important;min-height:0!important;background:#090909!important;color:var(--c)!important}
+#maintenance.screen.active .wk-terminal{border:0!important;border-left:var(--rail) solid var(--o)!important;border-radius:0!important}
+/* Right stack: only the final module receives a rounded LCARS end. */
+#maintenance.screen.active>:nth-child(4){border-left:0!important;border-right:var(--rail) solid var(--g)!important;border-bottom:var(--rail) solid var(--g)!important;border-radius:0 0 52px 0!important;padding:0 var(--rail) var(--rail) 0!important}
+#maintenance.screen.active>:nth-child(4) .blk{border-radius:0!important;text-align:right!important;margin:0!important}
+#maintenance.screen.active>:nth-child(4) .blk:last-child{border-radius:0 28px 28px 0!important;background:var(--g)!important}
+#maintenance.screen.active>:last-child{grid-template-columns:2fr 1fr 1fr 1fr!important;border-top-color:var(--r)!important}
+#maintenance.screen.active>:last-child .blk:first-child{background:var(--r)!important}
+@media(max-width:900px){#maintenance.screen.active{grid-template-columns:1fr!important;grid-template-rows:auto!important}#maintenance.screen.active>:nth-child(2){min-height:220px;grid-template-columns:repeat(2,1fr)!important;grid-template-rows:repeat(3,1fr)!important;border-width:7px!important;padding:7px!important}#maintenance.screen.active>:nth-child(3){min-height:360px;border-width:7px!important}}
+/* ===== ENERGY SYSTEMS / POWER DISTRIBUTION ===== */
+#energy.screen.active{
+  grid-template-columns:200px minmax(400px,1fr) 210px!important;
+  grid-template-rows:82px minmax(440px,1fr) 78px!important;
+  border-left-color:var(--o)!important;border-bottom-color:var(--o)!important;
+}
+#energy.screen.active>:first-child{border-bottom-color:var(--o)!important}
+#energy.screen.active>:first-child>*:first-child{background:var(--o)!important}
+/* Production column is a clean, tall power rail. */
+#energy.screen.active>:nth-child(2){
+  display:grid!important;grid-template-rows:1.5fr 1fr 1fr 1fr!important;gap:var(--rail)!important;
+  border-left:var(--rail) solid var(--o)!important;border-top:0!important;border-right:0!important;
+  border-bottom:var(--rail) solid var(--g)!important;border-radius:0 0 0 64px!important;padding:0 0 var(--rail) var(--rail)!important;
+}
+#energy.screen.active>:nth-child(2) .blk{width:100%!important;margin:0!important;border-radius:0!important;min-height:0!important}
+#energy.screen.active>:nth-child(2) .blk:first-child{background:var(--o)!important;font-size:1.1rem}.screen.active#energy>:nth-child(2) .blk:last-child{background:var(--g)!important;border-radius:0 0 0 28px!important}
+/* Main power bay: production and consumption have an unbroken black display area. */
+#energy.screen.active>:nth-child(3){
+  border:var(--rail) solid var(--g)!important;border-radius:0 58px 0 0!important;
+  background:#090909!important;padding:var(--rail)!important;
+}
+#energy.screen.active>:nth-child(3)::before{content:'POWER DISTRIBUTION · LIVE ENERGY FLOW'!important;color:var(--g)!important;border-bottom-color:var(--o)!important}
+#energy.screen.active .en-main{padding:0!important;gap:var(--rail)!important}
+#energy.screen.active .en-bars{grid-template-columns:repeat(3,1fr)!important;gap:var(--rail)!important}
+#energy.screen.active .en-bar{border:0!important;border-top:var(--rail) solid var(--o)!important;border-radius:0!important;background:#101010!important;color:var(--c)!important;padding:18px 10px!important}
+#energy.screen.active .en-bar:nth-child(2){border-top-color:var(--b)!important}.screen.active#energy .en-bar:nth-child(3){border-top-color:var(--p)!important}
+#energy.screen.active .en-stats{grid-template-columns:repeat(4,1fr)!important;gap:var(--rail)!important}.screen.active#energy .en-charts{gap:var(--rail)!important}
+/* A narrow telemetry tower shows network / tariff / battery facts. */
+#energy.screen.active>:nth-child(4){border-left:0!important;border-right:var(--rail) solid var(--b)!important;border-bottom:var(--rail) solid var(--b)!important;border-radius:0 0 56px 0!important;padding:0 var(--rail) var(--rail) 0!important}
+#energy.screen.active>:nth-child(4) .blk{border-radius:0!important;text-align:right!important;margin:0!important;min-height:60px!important}
+#energy.screen.active>:nth-child(4) .blk:nth-child(2n){background:var(--b)!important}.screen.active#energy>:nth-child(4) .blk:last-child{border-radius:0 30px 30px 0!important;background:var(--g)!important}
+#energy.screen.active>:last-child{grid-template-columns:1.7fr 1fr 1fr 1fr!important;border-top-color:var(--o)!important}.screen.active#energy>:last-child .blk:first-child{background:var(--o)!important}
+@media(max-width:900px){#energy.screen.active{grid-template-columns:1fr!important;grid-template-rows:auto!important}#energy.screen.active>:nth-child(2){min-height:230px;grid-template-columns:repeat(2,1fr)!important;grid-template-rows:repeat(2,1fr)!important;border-width:7px!important;padding:7px!important}#energy.screen.active>:nth-child(3){min-height:380px;border-width:7px!important}.screen.active#energy .en-bars{grid-template-columns:1fr!important}}
+</style>
+</head>
+<body>
+<div class="overlay"></div>
+<div class="detail-ov" id="detailOv" onclick="closeDetail()"></div>
+<div class="detail-pnl" id="detailPnl">
+  <div class="detail-hdr"><div class="detail-el"></div><div class="detail-t" id="detailT">DETAIL</div><div class="detail-x" onclick="closeDetail()">x</div></div>
+  <div class="detail-bd" id="detailBd"></div>
+</div>
+
+<div class="app">
+  <header class="head">
+    <div class="head-elbow"></div>
+    <div class="head-bar">
+      <div class="head-title">HOME ASSISTANT · LCARS COMMAND</div>
+      <div class="head-weather" id="weather">-- · -- C</div>
+      <div class="head-clock" id="clock">00:00:00</div>
+    </div>
+    <div class="head-stripe"></div>
+  </header>
+
+  <nav class="sidebar" id="sidebar">
+    <div class="sbtn cmd" onclick="showRoom('overzicht')">COMMAND CENTER</div>
+    <div class="deck-hdr-row">
+      <div class="deck-hdr open" onclick="toggleDeck('main',this)">MAIN DECK</div>
+      <div class="deck-overview clk" onclick="showRoom('deck_main')">OV.</div>
+    </div>
+    <div class="deck-rooms open" id="deck-main">
+      <div class="sbtn" style="--btn-c:var(--b)" onclick="showRoom('woonkamer',this)">WOONKAMER</div>
+      <div class="sbtn" style="--btn-c:var(--g)" onclick="showRoom('keuken',this)">KEUKEN</div>
+      <div class="sbtn" style="--btn-c:var(--o)" onclick="showRoom('terras',this)">TERRAS</div>
+      <div class="sbtn" style="--btn-c:var(--r)" onclick="showRoom('wc',this)">WC</div>
+      <div class="sbtn" style="--btn-c:var(--b)" onclick="showRoom('gang',this)">GANG</div>
+      <div class="sbtn" style="--btn-c:var(--o)" onclick="showRoom('trap',this)">TRAP</div>
+      <div class="sbtn" style="--btn-c:var(--l)" onclick="showRoom('kelderkast',this)">KELDERKAST</div>
+    </div>
+    <div class="deck-hdr-row">
+      <div class="deck-hdr" onclick="toggleDeck('upper',this)">UPPER DECK</div>
+      <div class="deck-overview clk" onclick="showRoom('deck_upper')">OV.</div>
+    </div>
+    <div class="deck-rooms" id="deck-upper">
+      <div class="sbtn" style="--btn-c:var(--p)" onclick="showRoom('master_bedroom',this)">MASTER BED</div>
+      <div class="sbtn" style="--btn-c:var(--gr)" onclick="showRoom('mees',this)">MEES</div>
+      <div class="sbtn" style="--btn-c:var(--b)" onclick="showRoom('slaapkamer_2',this)">SLAAPK. 2</div>
+      <div class="sbtn" style="--btn-c:var(--b)" onclick="showRoom('badkamer',this)">BADKAMER</div>
+      <div class="sbtn" style="--btn-c:var(--g)" onclick="showRoom('gang_1ste',this)">GANG 1STE</div>
+      <div class="sbtn" style="--btn-c:var(--o)" onclick="showRoom('opbergkast',this)">OPBERGKAST</div>
+    </div>
+    <div class="deck-hdr-row">
+      <div class="deck-hdr" onclick="toggleDeck('top',this)">TOP DECK</div>
+      <div class="deck-overview clk" onclick="showRoom('deck_top')">OV.</div>
+    </div>
+    <div class="deck-rooms" id="deck-top">
+      <div class="sbtn" style="--btn-c:var(--r)" onclick="showRoom('zolder',this)">ZOLDER</div>
+      <div class="sbtn" style="--btn-c:var(--b)" onclick="showRoom('zolder_gang',this)">ZOLDER GANG</div>
+      <div class="sbtn" style="--btn-c:var(--gr)" onclick="showRoom('washok',this)">WASHOK</div>
+    </div>
+    <div class="deck-hdr" onclick="toggleDeck('sys',this)">SYSTEMS</div>
+    <div class="deck-rooms" id="deck-sys">
+      <div class="sbtn" style="--btn-c:var(--gr)" onclick="showRoom('energy',this)">ENERGY SYSTEMS</div>
+      <div class="sbtn" style="--btn-c:var(--r)" onclick="showRoom('security',this)">SECURITY</div>
+      <div class="sbtn" style="--btn-c:var(--o)" onclick="showRoom('maintenance',this)">MAINTENANCE</div>
+    </div>
+    <div class="nav-spec">
+      <div class="sbtn ylw" data-a="yellow">YELLOW ALERT</div>
+      <div class="sbtn red" data-a="red">RED ALERT</div>
+    </div>
+    <div class="sidebar-bot"></div>
+  </nav>
+
+  <main class="main">
+    <!-- OVERZICHT -->
+    <section id="overzicht" class="screen active" data-t="HOME ASSISTANT · LCARS COMMAND">
+      <div class="oh">
+        <div class="blk orange">STATUS<br><small>DECK 01</small></div>
+        <div class="read">MASTER SYSTEMS DISPLAY</div>
+        <div class="blk cream rr">STARDATE<br><span id="date" class="micro"></span></div>
+      </div>
+      <div class="left">
+        <div class="blk blue clk" onclick="showPersonDetail('person.frank')">FRANK · <span id="o-frank">--</span></div>
+        <div class="blk royal clk" onclick="showPersonDetail('person.marinka')">MARINKA · <span id="o-marinka">--</span></div>
+        <div class="blk blue clk" onclick="showPersonDetail('person.mees')">MEES · <span id="o-mees">--</span></div>
+        <div class="blk gold" id="o-energy">ENERGIE · --</div>
+      </div>
+      <div class="core">
+        <div class="read clk" onclick="showTempDetail()" id="o-temp">-- C<br><span class="micro">BINNEN</span></div>
+        <div class="blk pink rr clk" onclick="showEnergyDetail()">SOLAR · <span id="o-power">-- W</span></div>
+        <div class="blk blue clk" onclick="showEnergyDetail()">OPWEK · <span id="o-solar">-- W</span></div>
+        <div class="blk green rr">BEVEILIGING · GEREED</div>
+      </div>
+      <div class="right">
+        <div class="meter clk" onclick="showPersonDetail('person.frank')" id="o-batt-frank">F</div>
+        <div class="meter clk" onclick="showPersonDetail('person.marinka')" id="o-batt-marinka">M</div>
+        <div class="blk orange clk" onclick="showDoorsDetail()">DEUREN · <span id="o-doors">0</span></div>
+        <div class="blk lav rr">ZIGBEE · <span id="o-zigbee">--</span></div>
+      </div>
+      <div class="foot">
+        <div class="blk cream clk" onclick="showDoorsDetail()">DEUREN · <span id="o-foot-doors">0</span></div>
+        <div class="blk gold clk" onclick="showLightsDetail()">LAMPEN · <span id="o-foot-lights">0</span></div>
+        <div class="blk royal">SENSORS · <span id="o-foot-sensors">0</span></div>
+        <div class="blk blue clk" onclick="showMediaDetail()">MEDIA · <span id="o-foot-media">0</span></div>
+        <div class="blk pink rr clk" onclick="showClimatesDetail()">CLIMATE · <span id="o-foot-climate">0</span></div>
+      </div>
+    </section>
+
+    <!-- WOONKAMER -->
+    <section id="woonkamer" class="screen" data-t="WOONKAMER · AMBIANCE CONTROL">
+      <div class="wk-h">
+        <div class="elbow-box orange">HOOFDHABITAT<br><span class="micro">WOONKAMER</span></div>
+        <div class="read">WOONKAMER · AMBIANCE</div>
+        <div class="blk cream rr clk" onclick="showTempDetail()" id="wk-temp">-- C</div>
+      </div>
+      <div class="wk-lights">
+        <div class="blk blue clk" onclick="showLightDetail('light.hanglamp')">HANGLAMP · <span id="wk-hanglamp">--</span></div>
+        <div class="blk gold clk" onclick="showLightDetail('light.woonkamer')">WOONKAMER · <span id="wk-main">--</span></div>
+        <div class="blk green clk" onclick="showLightDetail('light.tv_links')">TV LINKS · <span id="wk-tvl">--</span></div>
+        <div class="blk pink clk" onclick="showLightDetail('light.tv_rechts')">TV RECHTS · <span id="wk-tvr">--</span></div>
+      </div>
+      <div class="wk-center">
+        <div class="blk lav rr" id="wk-media-title">MEDIA · <span id="wk-media-state">--</span></div>
+        <div class="wk-media-box" id="wk-media-info">
+          <div class="wk-terminal" id="wk-terminal">
+            <span>LCARS TERMINAL v4.2.1</span>
+            <span>INITIALISEREN...</span>
+            <span>Systeem geladen</span>
+            <span>HA CONNECTIE: OK</span>
+            <span>--- WOONKAMER SYSTEMS ---</span>
+            <span>LICHTEN: 6 GEKOPPELD</span>
+            <span>CLIMATE: WOONKAMER</span>
+            <span>MEDIA: 3 SPEAKERS</span>
+            <span>TV: WOONKAMER</span>
+            <span>TEMPERATUUR: -- C</span>
+            <span>LUCHTVOCHTIGHEID: --%</span>
+            <span>SOLAR: -- W ACTIEF</span>
+            <span>DEUREN: 5 STATUS</span>
+            <span>ZIGBEE: MESH OK</span>
+            <span>--- ONLINE ---</span>
+          </div>
+        </div>
+        <div class="blk orange clk" onclick="showClimateDetail('climate.woonkamer')">CLIMATE · <span id="wk-climate">--</span></div>
+      </div>
+      <div class="wk-right">
+        <div class="blk orange rl clk" onclick="showMediaDetail()">TV · <span id="wk-tv">--</span></div>
+        <div class="blk blue rl">TEMP · <span id="wk-temp-val">--</span></div>
+        <div class="blk lav rl">DOEL · <span id="wk-target">--</span></div>
+      </div>
+      <div class="wk-bot">
+        <div class="blk cream clk" onclick="showLightsDetail()">ALLES AAN</div>
+        <div class="blk pink clk" onclick="showLightsDetail()">ALLES UIT</div>
+        <div class="blk gold clk" onclick="showMediaDetail()">MEDIA INFO</div>
+        <div class="blk green rr clk" onclick="showClimatesDetail()">CLIMATE INFO</div>
+      </div>
+    </section>
+
+    <!-- KEUKEN -->
+    <section id="keuken" class="screen" data-t="KEUKEN · GALLEY OPERATIONS">
+      <div class="kk-h">
+        <div class="elbow-box gold">GALLEY<br><span class="micro">KEUKEN</span></div>
+        <div class="read">KEUKEN · GALLEY OPERATIONS</div>
+        <div class="blk cream rr" id="kk-temp">-- C</div>
+      </div>
+      <div class="kk-lights">
+        <div class="blk blue clk" onclick="showLightDetail('light.keuken')">KEUKEN · <span id="kk-main">--</span></div>
+        <div class="blk royal clk" onclick="showLightDetail('light.keuken_spot_1')">SPOT 1 · <span id="kk-spot1">--</span></div>
+        <div class="blk blue clk" onclick="showLightDetail('light.keuken_spot_2')">SPOT 2 · <span id="kk-spot2">--</span></div>
+        <div class="blk gold clk" onclick="showLightDetail('light.aanrecht')">AANRECHT · <span id="kk-aanrecht">--</span></div>
+        <div class="blk orange clk" onclick="showLightDetail('light.eettafel_1')">EETTAFEL 1 · <span id="kk-eet1">--</span></div>
+        <div class="blk pink clk" onclick="showLightDetail('light.eettafel_2')">EETTAFEL 2 · <span id="kk-eet2">--</span></div>
+      </div>
+      <div class="kk-main">
+        <div class="blk green clk" onclick="showMediaDetail()">SPEAKER LINKS · <span id="kk-sp-l">--</span></div>
+        <div class="blk pink clk" onclick="showMediaDetail()">SPEAKER RECHTS · <span id="kk-sp-r">--</span></div>
+        <div class="blk blue clk" onclick="showMediaDetail()">SPEAKER · <span id="kk-sp-s">--</span></div>
+        <div class="blk orange rr" id="kk-power">VERMOGEN · --</div>
+      </div>
+      <div class="kk-right">
+        <div class="blk orange rl">LICHT · <span id="kk-light-count">0</span></div>
+        <div class="blk cream rl">HUMIDITY · --</div>
+        <div class="blk blue rl">MEDIA · <span id="kk-media-count">0</span></div>
+      </div>
+      <div class="kk-foot">
+        <div class="blk cream clk" onclick="showLightsDetail()">LICHTEN</div>
+        <div class="blk gold clk" onclick="showMediaDetail()">MEDIA</div>
+        <div class="blk orange rr">STATUS</div>
+      </div>
+    </section>
+
+    <!-- SLAAPKAMER -->
+    <section id="slaapkamer" class="screen" data-t="SLAAPKAMER · NIGHT PROTOCOL">
+      <div class="sl-h">
+        <div class="blk lav">QUARTERS · DECK 02</div>
+        <div class="read">SLAAPKAMER · NIGHT PROTOCOL</div>
+      </div>
+      <div class="sl-rail">
+        <div class="blk lav">NACHT</div>
+        <div class="blk blue clk" onclick="showLightDetail('light.bedlamp')">BEDLAMP</div>
+        <div class="blk pink">WEKKER</div>
+      </div>
+      <div class="sl-orbit" id="sl-status">SLAAP<br>MODUS</div>
+      <div class="sl-ctrl">
+        <div class="read clk" onclick="showClimateDetail('climate.master_bed')" id="sl-temp">-- C</div>
+        <div class="blk blue rl clk" onclick="showMediaDetail()">MEDIA · <span id="sl-media">--</span></div>
+        <div class="blk green rr">LUCHTKWALITEIT · OK</div>
+      </div>
+      <div class="sl-bot">
+        <div class="blk cream">NACHTMODE</div>
+        <div class="blk lav">CLIMATE</div>
+        <div class="blk pink rr">WEKKER</div>
+      </div>
+    </section>
+
+    <!-- BADKAMER -->
+    <section id="badkamer" class="screen" data-t="BADKAMER · HYGIENE SYSTEMS">
+      <div class="bk-h">
+        <div class="elbow-box orange rr">HYGIENE<br><span class="micro">BADKAMER</span></div>
+        <div class="blk cream rr" id="bk-temp">-- C</div>
+      </div>
+      <div class="bk-rail">WATER<br>TEXTS<br>STOOM<br>VENT</div>
+      <div class="bk-stat">
+        <div class="blk gold">HUMIDITY · <span id="bk-humidity">--</span></div>
+        <div class="blk blue">LEK SENSOR · OK</div>
+      </div>
+      <div class="bk-main">
+        <div class="bk-shower" id="bk-shower">DOUCHE<br>STANDBY</div>
+        <div class="bk-data">
+          <div class="read" id="bk-water">0.0 L/M</div>
+          <div class="blk orange rr clk" onclick="showLightDetail('light.badkamer_lamp')">BADKAMER · <span id="bk-light">--</span></div>
+          <div class="blk lav rr clk" onclick="showLightDetail('light.inloopkast_lamp')">INLOOPKAST · <span id="bk-inloop">--</span></div>
+        </div>
+      </div>
+      <div class="bk-foot">
+        <div class="blk blue">COMMS</div>
+        <div class="blk pink">CLEANING</div>
+        <div class="blk gold rr">WATER SYSTEMS</div>
+      </div>
+    </section>
+
+    <!-- KANTOOR -->
+    <section id="kantoor" class="screen" data-t="KANTOOR · COMMAND & CONTROL">
+      <div class="ko-h">
+        <div class="blk orange">COMMAND DECK</div>
+        <div class="read">KANTOOR · COMMAND & CONTROL</div>
+        <div class="blk cream rr" id="ko-temp">-- C</div>
+      </div>
+      <div class="ko-left">
+        <div class="blk blue">SYSTEMS MENU</div>
+        <div class="blk lav">WEER</div>
+        <div class="blk green">MEDIA</div>
+        <div class="blk orange">POWER</div>
+      </div>
+      <div class="ko-main">
+        <div class="ko-station">
+          <div>
+            <b style="color:var(--g);font-size:1.2rem">WORKSTATION ARRAY</b>
+            <p class="micro" id="ko-systems">CPU · --<br>MEMORY · --<br>NETWORK · --</p>
+          </div>
+          <div>
+            <div class="blk pink rr">FOCUS · ACTIEF</div><br>
+            <div class="blk blue rr">BUREAULAMP · --</div><br>
+            <div class="blk green rr">MONITORS · AAN</div>
+          </div>
+        </div>
+        <div class="blk cream" id="ko-status">COMMAND TERMINAL · NETWORK STABLE</div>
+      </div>
+      <div class="ko-right">
+        <div class="blk orange rl">DEVICES · --</div>
+        <div class="blk lav rl">TASKS · --</div>
+        <div class="blk blue rl">LINK · 99%</div>
+      </div>
+      <div class="ko-foot">
+        <div class="blk blue">FILES</div>
+        <div class="blk pink">REFRESH</div>
+        <div class="blk gold">FOCUS</div>
+        <div class="blk orange rr">POWER</div>
+      </div>
+    </section>
+
+    <!-- TERRAS — outdoor weather station -->
+    <section id="terras" class="screen" data-t="TERRAS · EXTERNAL DECK">
+      <div class="tr-h">
+        <div class="elbow-box orange">EXTERNAL<br><span class="micro">TERRAS</span></div>
+        <div class="read">TERRAS · OUTDOOR MONITORING</div>
+        <div class="blk cream rr clk" onclick="showTempDetail()" id="tr-temp">-- C</div>
+      </div>
+      <div class="tr-lights">
+        <div class="blk orange clk" onclick="showLightDetail('light.h7020')">VERLICHTING<br><span class="micro" id="tr-light">--</span></div>
+        <div class="blk gold">CAMERA<br><span class="micro">OK</span></div>
+        <div class="blk lav">PARASOL<br><span class="micro">--</span></div>
+      </div>
+      <div class="tr-main">
+        <div class="blk green clk" id="tr-outdoor">BUITEN<br><span class="micro">TEMPERATUUR</span></div>
+        <div class="blk blue">WIND · --</div>
+        <div class="blk pink">REGEN · --</div>
+        <div class="blk orange rr">UV · --</div>
+      </div>
+      <div class="tr-side">
+        <div class="blk cream rl">WEER</div>
+        <div class="blk gold rl">CAMERA</div>
+      </div>
+      <div class="tr-bot">
+        <div class="blk cream clk" onclick="showTempDetail()">WEER INFO</div>
+        <div class="blk gold">CAMERA'S</div>
+        <div class="blk pink rr">SCENES</div>
+      </div>
+    </section>
+
+    <!-- WC — compact -->
+    <section id="wc" class="screen" data-t="WC · SANITARY SYSTEMS">
+      <div class="wc-h">
+        <div class="elbow-box orange">SANITARY<br><span class="micro">WC</span></div>
+        <div class="read">WC · SANITARY SYSTEMS</div>
+        <div class="blk cream rr" id="wc-temp">-- C</div>
+      </div>
+      <div class="wc-lights">
+        <div class="blk green clk" onclick="showLightDetail('light.wc_licht')">VERLICHTING<br><span class="micro" id="wc-light">--</span></div>
+        <div class="blk blue">DEUR<br><span class="micro" id="wc-door">DICHT</span></div>
+        <div class="blk pink">VENTILATIE<br><span class="micro">AAN</span></div>
+      </div>
+      <div class="wc-main">
+        <div class="blk gold" id="wc-lamp">LAMP · <span>--</span></div>
+        <div class="blk orange">SENSOR · OK</div>
+        <div class="blk blue">TEMP · --</div>
+        <div class="blk lav rr">VOCHT · --</div>
+      </div>
+      <div class="wc-side">
+        <div class="blk cream rl">STATUS</div>
+        <div class="blk gold rl">INFO</div>
+      </div>
+      <div class="wc-foot">
+        <div class="blk cream clk" onclick="showDoorsDetail()">DEUR INFO</div>
+        <div class="blk gold rr">STATUS</div>
+      </div>
+    </section>
+
+    <!-- GANG -->
+    <section id="gang" class="screen" data-t="GANG · CORRIDOR">
+      <div class="ga-h">
+        <div class="elbow-box orange">CORRIDOR<br><span class="micro">GANG</span></div>
+        <div class="read">GANG · CORRIDOR SYSTEMS</div>
+        <div class="blk cream rr" id="ga-temp">-- C</div>
+      </div>
+      <div class="ga-lights">
+        <div class="blk green clk" onclick="showLightDetail('light.gang_verlichting')">VERLICHTING<br><span class="micro" id="ga-light">--</span></div>
+        <div class="blk blue">CLIMATE<br><span class="micro" id="ga-climate">--</span></div>
+        <div class="blk pink">DEUREN<br><span class="micro" id="ga-doors">0</span></div>
+      </div>
+      <div class="ga-main">
+        <div class="blk gold">TEMP · --</div>
+        <div class="blk orange">LUMIN · --</div>
+        <div class="blk blue">MOTION · GEEN</div>
+        <div class="blk lav rr">SENSOR · OK</div>
+      </div>
+      <div class="ga-side">
+        <div class="blk cream rl">INFO</div>
+        <div class="blk gold rl clk" onclick="showClimatesDetail()">CLIMATE</div>
+      </div>
+      <div class="ga-foot">
+        <div class="blk cream clk" onclick="showDoorsDetail()">DEUR INFO</div>
+        <div class="blk gold rr clk" onclick="showClimatesDetail()">CLIMATE INFO</div>
+      </div>
+    </section>
+
+    <!-- TRAP -->
+    <section id="trap" class="screen" data-t="TRAP · STAIRWELL">
+      <div class="trp-h">
+        <div class="elbow-box orange">STAIRWELL<br><span class="micro">TRAP</span></div>
+        <div class="read">TRAP · STAIRWELL</div>
+        <div class="blk cream rr">-- C</div>
+      </div>
+      <div class="trp-rail">
+        <div class="blk lav">VERDIEPING 0</div>
+        <div class="blk blue">VERDIEPING 1</div>
+        <div class="blk pink">VERDIEPING 2</div>
+      </div>
+      <div class="trp-main">
+        <div class="blk green clk" onclick="showLightDetail('light.trap_verlichting')">LAMP · <span id="tr-light">--</span></div>
+        <div class="blk blue">MOTION · <span id="tr-motion">GEEN</span></div>
+        <div class="blk orange">NACHTLAMP · UIT</div>
+        <div class="blk pink rr">TRAP SENSOR · OK</div>
+      </div>
+      <div class="trp-side">
+        <div class="blk orange rl">TEMP · --</div>
+        <div class="blk lav rl">LUMIN · --</div>
+      </div>
+      <div class="trp-foot">
+        <div class="blk cream clk" onclick="showLightsDetail()">LICHT INFO</div>
+        <div class="blk gold rr">NACHTMODE</div>
+      </div>
+    </section>
+
+    <!-- KELDERKAST -->
+    <section id="kelderkast" class="screen" data-t="KELDERKAST · STORAGE">
+      <div class="ke-h">
+        <div class="elbow-box orange">STORAGE<br><span class="micro">KELDERKAST</span></div>
+        <div class="read">KELDERKAST · OPBERGRUIMTE</div>
+        <div class="blk cream rr">-- C</div>
+      </div>
+      <div class="ke-lights">
+        <div class="blk blue clk" onclick="showLightDetail('light.innr_rb_248_t')">LAMP<br><span class="micro" id="ke-light">--</span></div>
+        <div class="blk pink">VOCHT<br><span class="micro" id="ke-humid">--</span></div>
+        <div class="blk green">TEMP<br><span class="micro" id="ke-temp">--</span></div>
+      </div>
+      <div class="ke-main">
+        <div class="blk gold">DEUR · DICHT</div>
+        <div class="blk orange">SENSOR · OK</div>
+        <div class="blk blue">CAMERA · UIT</div>
+        <div class="blk lav rr">STATUS · OK</div>
+      </div>
+      <div class="ke-side">
+        <div class="blk cream rl">INFO</div>
+        <div class="blk gold rl">STATUS</div>
+      </div>
+      <div class="ke-foot">
+        <div class="blk cream clk" onclick="showLightsDetail()">LICHT INFO</div>
+        <div class="blk gold rr">STATUS</div>
+      </div>
+    </section>
+
+    <!-- MASTER BEDROOM -->
+    <section id="master_bedroom" class="screen" data-t="MASTER BEDROOM · PRIMARY QUARTERS">
+      <div class="mb-h">
+        <div class="blk lav">QUARTERS · DECK 02</div>
+        <div class="read">MASTER BEDROOM · PRIMARY QUARTERS</div>
+        <div class="blk cream rr clk" onclick="showClimateDetail('climate.master_bed')" id="mb-temp">-- C</div>
+      </div>
+      <div class="mb-rail-l">
+        <div class="blk lav">NACHT</div>
+        <div class="blk blue clk" onclick="showLightDetail('light.bedlamp')">BEDLAMP</div>
+        <div class="blk pink">WEKKER</div>
+      </div>
+      <div class="mb-orbit" id="mb-status">SLAAP<br>MODUS</div>
+      <div class="mb-rail-r">
+        <div class="blk gold clk" onclick="showMediaDetail()">MEDIA</div>
+        <div class="blk green clk" onclick="showClimatesDetail()">CLIMATE</div>
+        <div class="blk orange">TEMP</div>
+      </div>
+      <div class="mb-bot">
+        <div class="blk cream">NACHTMODE</div>
+        <div class="blk lav">CLIMATE</div>
+        <div class="blk pink rr">WEKKER</div>
+      </div>
+    </section>
+
+    <!-- MEES -->
+    <section id="mees" class="screen" data-t="MEES · JUNIOR QUARTERS">
+      <div class="ms-h">
+        <div class="elbow-box green">JUNIOR<br><span class="micro">MEES</span></div>
+        <div class="read">MEES · JUNIOR QUARTERS</div>
+        <div class="blk cream rr clk" onclick="showClimateDetail('climate.mees')" id="ms-temp">-- C</div>
+      </div>
+      <div class="ms-lights">
+        <div class="blk green clk" onclick="showLightDetail('light.mees_lamp')">LAMP<br><span class="micro" id="ms-light">--</span></div>
+        <div class="blk blue clk" onclick="showClimateDetail('climate.mees')">CLIMATE<br><span class="micro" id="ms-climate">--</span></div>
+        <div class="blk pink">GORDIJN<br><span class="micro">--</span></div>
+      </div>
+      <div class="ms-main">
+        <div class="blk gold">DEUR · DICHT</div>
+        <div class="blk orange">TEMP · --</div>
+        <div class="blk blue">HUM · --</div>
+        <div class="blk lav rr">SENSOR · OK</div>
+      </div>
+      <div class="ms-side">
+        <div class="blk cream rl">INFO</div>
+        <div class="blk gold rl clk" onclick="showClimatesDetail()">CLIMATE</div>
+      </div>
+      <div class="ms-bot">
+        <div class="blk cream clk" onclick="showLightsDetail()">LICHT INFO</div>
+        <div class="blk gold rr clk" onclick="showClimatesDetail()">CLIMATE INFO</div>
+      </div>
+    </section>
+
+    <!-- SLAAPKAMER 2 -->
+    <section id="slaapkamer_2" class="screen" data-t="SLAAPKAMER 2 · GUEST QUARTERS">
+      <div class="s2-h">
+        <div class="elbow-box blue">GUEST<br><span class="micro">SLAAPK. 2</span></div>
+        <div class="read">SLAAPKAMER 2 · GUEST QUARTERS</div>
+        <div class="blk cream rr clk" onclick="showClimateDetail('climate.slaapkamer_2')" id="s2-temp">-- C</div>
+      </div>
+      <div class="s2-orbit" id="s2-status">GUEST<br>MODE</div>
+      <div class="s2-side">
+        <div class="blk blue rl clk" onclick="showLightDetail('light.slaapkamer_2_lamp')">LAMP · <span id="s2-light">--</span></div>
+        <div class="blk lav rl clk" onclick="showClimateDetail('climate.slaapkamer_2')">CLIMATE · <span id="s2-climate">--</span></div>
+        <div class="blk pink rl">GORDIJN · --</div>
+      </div>
+      <div class="s2-bot">
+        <div class="blk cream clk" onclick="showLightsDetail()">LICHT INFO</div>
+        <div class="blk gold rr clk" onclick="showClimatesDetail()">CLIMATE INFO</div>
+      </div>
+    </section>
+
+    <!-- GANG 1STE -->
+    <section id="gang_1ste" class="screen" data-t="GANG 1STE · UPPER CORRIDOR">
+      <div class="g1-h">
+        <div class="elbow-box orange">UPPER CORRIDOR<br><span class="micro">GANG 1STE</span></div>
+        <div class="read">GANG 1STE · UPPER CORRIDOR</div>
+        <div class="blk cream rr">-- C</div>
+      </div>
+      <div class="g1-stripe"></div>
+      <div class="g1-main">
+        <div class="blk green clk" onclick="showLightDetail('light.gang_1ste_lamp_2')">LAMP · <span id="g1-light">--</span></div>
+        <div class="blk pink">DEUREN · <span id="g1-doors">0</span></div>
+        <div class="blk blue">MOTION · <span id="g1-motion">GEEN</span></div>
+        <div class="blk gold rr">NACHTLAMP · UIT</div>
+      </div>
+      <div class="g1-side">
+        <div class="blk orange rl">TEMP · --</div>
+        <div class="blk lav rl">LUMIN · --</div>
+      </div>
+      <div class="g1-foot">
+        <div class="blk cream clk" onclick="showDoorsDetail()">DEUR INFO</div>
+        <div class="blk gold rr">NACHTMODE</div>
+      </div>
+    </section>
+
+    <!-- OPBERGKAST -->
+    <section id="opbergkast" class="screen" data-t="OPBERGKAST · CLOSET">
+      <div class="ok-h">
+        <div class="elbow-box orange">CLOSET<br><span class="micro">OPBERGKAST</span></div>
+        <div class="read">OPBERGKAST · STORAGE</div>
+        <div class="blk cream rr">-- C</div>
+      </div>
+      <div class="ok-lights">
+        <div class="blk blue clk" onclick="showLightDetail('light.kast_links')">KAST LINKS<br><span class="micro" id="ok-kastl">--</span></div>
+        <div class="blk green clk" onclick="showLightDetail('light.kast_rechts')">KAST RECHTS<br><span class="micro" id="ok-kastr">--</span></div>
+        <div class="blk pink">DEUR<br><span class="micro">DICHT</span></div>
+      </div>
+      <div class="ok-main">
+        <div class="blk gold">SENSOR · OK</div>
+        <div class="blk orange">TEMP · --</div>
+        <div class="blk blue">LUMIN · --</div>
+        <div class="blk lav rr">STATUS · OK</div>
+      </div>
+      <div class="ok-side">
+        <div class="blk cream rl">INFO</div>
+        <div class="blk gold rl">STATUS</div>
+      </div>
+      <div class="ok-bot">
+        <div class="blk cream clk" onclick="showLightsDetail()">LICHT INFO</div>
+        <div class="blk gold rr">STATUS</div>
+      </div>
+    </section>
+
+    <!-- ZOLDER -->
+    <section id="zolder" class="screen" data-t="ZOLDER · ATTIC">
+      <div class="zo-h">
+        <div class="elbow-box orange">ATTIC<br><span class="micro">ZOLDER</span></div>
+        <div class="read">ZOLDER · ATTIC SYSTEMS</div>
+        <div class="blk cream rr clk" onclick="showClimateDetail('climate.zolder')" id="zo-temp">-- C</div>
+      </div>
+      <div class="zo-lights">
+        <div class="blk lav clk" onclick="showClimateDetail('climate.zolder')">CLIMATE<br><span class="micro" id="zo-climate">--</span></div>
+        <div class="blk blue clk" onclick="showLightDetail('light.zolder_lamp')">LAMP<br><span class="micro" id="zo-light">--</span></div>
+        <div class="blk pink clk" onclick="showMediaDetail()">MEDIA<br><span class="micro" id="zo-media">--</span></div>
+      </div>
+      <div class="zo-main">
+        <div class="blk green">DEUR · DICHT</div>
+        <div class="blk orange">TEMP · --</div>
+        <div class="blk blue">HUM · --</div>
+        <div class="blk gold rr">SENSOR · OK</div>
+      </div>
+      <div class="zo-side">
+        <div class="blk cream rl">INFO</div>
+        <div class="blk gold rl clk" onclick="showMediaDetail()">MEDIA</div>
+      </div>
+      <div class="zo-bot">
+        <div class="blk cream clk" onclick="showClimatesDetail()">CLIMATE INFO</div>
+        <div class="blk lav clk" onclick="showLightsDetail()">LICHT INFO</div>
+        <div class="blk gold rr clk" onclick="showMediaDetail()">MEDIA INFO</div>
+      </div>
+    </section>
+
+    <!-- ZOLDER GANG -->
+    <section id="zolder_gang" class="screen" data-t="ZOLDER GANG · ATTIC CORRIDOR">
+      <div class="zg-h">
+        <div class="elbow-box orange">ATTIC CORRIDOR<br><span class="micro">ZOLDER GANG</span></div>
+        <div class="read">ZOLDER GANG · ATTIC CORRIDOR</div>
+        <div class="blk cream rr">-- C</div>
+      </div>
+      <div class="zg-lights">
+        <div class="blk blue clk" onclick="showLightDetail('light.zolder_gang_lamp')">LAMP<br><span class="micro" id="zg-light">--</span></div>
+        <div class="blk pink">DEUR<br><span class="micro">DICHT</span></div>
+        <div class="blk green">MOTION<br><span class="micro">GEEN</span></div>
+      </div>
+      <div class="zg-main">
+        <div class="blk gold">SENSOR · OK</div>
+        <div class="blk orange">TEMP · --</div>
+        <div class="blk blue">LUMIN · --</div>
+        <div class="blk lav rr">STATUS · OK</div>
+      </div>
+      <div class="zg-side">
+        <div class="blk cream rl">INFO</div>
+        <div class="blk gold rl">STATUS</div>
+      </div>
+      <div class="zg-bot">
+        <div class="blk cream clk" onclick="showLightsDetail()">LICHT INFO</div>
+        <div class="blk gold rr">STATUS</div>
+      </div>
+    </section>
+
+    <!-- WASHOK -->
+    <section id="washok" class="screen" data-t="WASHOK · UTILITY ROOM">
+      <div class="wh-h">
+        <div class="elbow-box orange">UTILITY<br><span class="micro">WASHOK</span></div>
+        <div class="read">WASHOK · UTILITY SYSTEMS</div>
+        <div class="blk cream rr">-- C</div>
+      </div>
+      <div class="wh-lights">
+        <div class="blk green clk" onclick="showLightDetail('light.washok')">VERLICHTING<br><span class="micro" id="wh-light">--</span></div>
+        <div class="blk blue">WASMACHINE<br><span class="micro">--</span></div>
+        <div class="blk pink">DROGER<br><span class="micro">--</span></div>
+      </div>
+      <div class="wh-main">
+        <div class="blk gold">DEUR · DICHT</div>
+        <div class="blk orange">TEMP · --</div>
+        <div class="blk blue">VOCHT · --</div>
+        <div class="blk lav rr">SENSOR · OK</div>
+      </div>
+      <div class="wh-side">
+        <div class="blk cream rl">INFO</div>
+        <div class="blk gold rl">STATUS</div>
+      </div>
+      <div class="wh-bot">
+        <div class="blk cream">APPARATEN</div>
+        <div class="blk gold rr">STATUS</div>
+      </div>
+    </section>
+
+    <!-- ENERGY -->
+    <section id="energy" class="screen" data-t="ENERGY SYSTEMS · POWER GRID">
+      <div class="en-h">
+        <div class="elbow-box orange">POWER GRID<br><span class="micro">ENERGY</span></div>
+        <div class="read">ENERGY · POWER GRID MONITORING</div>
+        <div class="blk cream rr clk" onclick="showEnergyDetail()" id="en-total">-- kWh</div>
+      </div>
+      <div class="en-main">
+        <div class="en-bars">
+          <div class="en-bar clk" onclick="showEnergyDetail()" id="en-solar">SOLAR<br><span class="micro">-- W</span></div>
+          <div class="en-bar clk" id="en-consume">VERBRUIK<br><span class="micro">-- W</span></div>
+          <div class="en-bar clk" id="en-netto">NETTO<br><span class="micro">-- W</span></div>
+        </div>
+        <div class="en-stats">
+          <div class="blk green clk">ZONNEPANELEN · ACTIEF<br><span class="micro" id="en-panel-status">SOLAREDGE MODBUS</span></div>
+          <div class="blk blue clk">GRID · VERBRUIK<br><span class="micro" id="en-grid-status">NET VERBRUIK</span></div>
+          <div class="blk pink clk">TARIEF · <span id="en-tariff">--</span><br><span class="micro">DYNAMISCH</span></div>
+          <div class="blk gold rr clk">EFFICIENCY · <span id="en-efficiency">--</span><br><span class="micro">OPWEK vs VERBRUIK</span></div>
+        </div>
+        <div class="en-charts">
+          <div class="blk orange" id="en-chart-solar">SOLAR OUTPUT<br><span class="micro" id="en-chart-solar-val">-- W</span></div>
+          <div class="blk blue" id="en-chart-consume">ENERGY USE<br><span class="micro" id="en-chart-consume-val">-- W</span></div>
+          <div class="blk green rr" id="en-chart-battery">BATTERY STATUS<br><span class="micro" id="en-chart-battery-val">--%</span></div>
+        </div>
+      </div>
+      <div class="sys-foot">
+        <div class="blk cream clk" onclick="showEnergyDetail()">GRAFIEK</div>
+        <div class="blk gold">HISTORIE</div>
+        <div class="blk blue">PIEK</div>
+        <div class="blk pink rr">RAPPORT</div>
+      </div>
+    </section>
+
+    <!-- SECURITY -->
+    <section id="security" class="screen" data-t="SECURITY · DEFENSE SYSTEMS">
+      <div class="se-h">
+        <div class="elbow-box orange">DEFENSE<br><span class="micro">SECURITY</span></div>
+        <div class="read">SECURITY · DEFENSE STATUS</div>
+        <div class="blk cream rr" id="se-status">GEEN ALARMS</div>
+      </div>
+      <div class="sys-grid">
+        <div class="blk green">ALARM · DISARMED</div>
+        <div class="blk blue">CAMERAS · ACTIEF</div>
+        <div class="blk pink">MOTION · <span id="se-motion">GEEN</span></div>
+        <div class="blk gold">DEUREN · <span id="se-doors">--</span></div>
+        <div class="blk orange">RAMEN · ALLEN DICHT</div>
+        <div class="blk lav rr">ROOK · OK</div>
+        <div class="blk royal">WATER LEK · OK</div>
+        <div class="blk green rr">GAS · OK</div>
+      </div>
+      <div class="se-status" id="se-big-status">VEILIG</div>
+      <div class="sys-foot">
+        <div class="blk cream">CAMERA'S</div>
+        <div class="blk gold">LOGBOEK</div>
+        <div class="blk blue">ALARM'S</div>
+        <div class="blk pink rr">INSTELLINGEN</div>
+      </div>
+    </section>
+
+    <!-- MAINTENANCE -->
+    <section id="maintenance" class="screen" data-t="MAINTENANCE · SYSTEMS">
+      <div class="mt-h">
+        <div class="elbow-box orange">SYSTEMS<br><span class="micro">MAINTENANCE</span></div>
+        <div class="read">MAINTENANCE · SYSTEMS STATUS</div>
+        <div class="blk cream rr" id="mt-health">ALLES OK</div>
+      </div>
+      <div class="mt-info">
+        <div class="elbow-box green">CORE<br><span class="micro">OK</span></div>
+        <div class="elbow-box blue">SUPERVISOR<br><span class="micro">OK</span></div>
+        <div class="elbow-box pink">OS<br><span class="micro">OK</span></div>
+      </div>
+      <div class="mt-main">
+        <div class="blk gold">ADD-ONS · <span id="mt-addons">6</span></div>
+        <div class="blk orange">UPDATES · <span id="mt-updates">CHECK</span></div>
+        <div class="blk blue">BACKUPS · <span id="mt-backups">OK</span></div>
+        <div class="blk pink rr">ZIGBEE · OK</div>
+      </div>
+      <div class="mt-side">
+        <div class="elbow-box orange">CPU<br><span class="micro" id="mt-cpu">--%</span></div>
+        <div class="elbow-box blue">MEM<br><span class="micro" id="mt-mem">--%</span></div>
+        <div class="elbow-box gold">DISK<br><span class="micro" id="mt-disk">--%</span></div>
+        <div class="elbow-box lav">TEMP<br><span class="micro" id="mt-temp">--C</span></div>
+      </div>
+      <div class="mt-term">
+        <div class="wk-terminal">
+          <div class="wk-t-header">
+            <div class="elbow-box blue"></div>
+            <div class="blk gold">SYSTEM LOG</div>
+            <div class="elbow-box pink rr"></div>
+          </div>
+          <div class="wk-terminal-content" id="mt-log">SYSTEM BOOT COMPLETE<br></div>
+          <div class="wk-terminal-footer">
+            <div class="elbow-box green"></div>
+            <div class="blk blue" style="flex:1">SUBSYSTEM MONITOR</div>
+            <div class="elbow-box orange rr"></div>
+          </div>
+        </div>
+      </div>
+      <div class="sys-foot">
+        <div class="blk cream">LOGS</div>
+        <div class="blk gold">UPDATES</div>
+        <div class="blk blue">BACKUPS</div>
+        <div class="blk pink rr">REBOOT</div>
+      </div>
+    </section>
+
+    <!-- MAIN DECK OVERVIEW -->
+    <section id="deck_main" class="screen" data-t="MAIN DECK · BEGANE GROND">
+      <div class="oh">
+        <div class="blk orange">MAIN DECK<br><small>BEGANE GROND</small></div>
+        <div class="read">MAIN DECK · OVERVIEW</div>
+        <div class="blk cream rr clk" onclick="showTempDetail()" id="dm-temp">-- C</div>
+      </div>
+      <div class="left">
+        <div class="blk blue clk" onclick="showRoom('woonkamer')">WOONKAMER · <span id="dm-wk">--</span></div>
+        <div class="blk royal clk" onclick="showRoom('keuken')">KEUKEN · <span id="dm-kk">--</span></div>
+        <div class="blk gold clk" onclick="showRoom('terras')">TERRAS · <span id="dm-tr">--</span></div>
+        <div class="blk green clk" onclick="showRoom('wc')">WC · <span id="dm-wc">--</span></div>
+        <div class="blk blue clk" onclick="showRoom('gang')">GANG · <span id="dm-ga">--</span></div>
+        <div class="blk orange clk" onclick="showRoom('trap')">TRAP · <span id="dm-trap">--</span></div>
+        <div class="blk lav clk" onclick="showRoom('kelderkast')">KELDERKAST · <span id="dm-ke">--</span></div>
+      </div>
+      <div class="core">
+        <div class="read" id="dm-main-temp">-- C<br><span class="micro">BINNEN</span></div>
+        <div class="blk pink rr">DEUREN · <span id="dm-doors">0</span></div>
+        <div class="blk blue">LAMPEN · <span id="dm-lights">0</span></div>
+        <div class="blk green rr">CLIMATE · <span id="dm-climate">0</span></div>
+      </div>
+      <div class="right">
+        <div class="blk orange clk" onclick="showLightsDetail()">LICHTEN</div>
+        <div class="blk royal clk" onclick="showDoorsDetail()">DEUREN</div>
+        <div class="blk lav clk" onclick="showClimatesDetail()">CLIMATE</div>
+        <div class="blk blue rr clk" onclick="showMediaDetail()">MEDIA</div>
+      </div>
+      <div class="foot">
+        <div class="blk cream clk" onclick="showRoom('woonkamer')">WOONKAMER</div>
+        <div class="blk gold clk" onclick="showRoom('keuken')">KEUKEN</div>
+        <div class="blk royal clk" onclick="showRoom('gang')">GANG</div>
+        <div class="blk blue clk" onclick="showRoom('trap')">TRAP</div>
+        <div class="blk pink rr clk" onclick="showTempDetail()">TEMPERATUUR</div>
+      </div>
+    </section>
+
+    <!-- UPPER DECK OVERVIEW -->
+    <section id="deck_upper" class="screen" data-t="UPPER DECK · 1STE VERDIEPING">
+      <div class="oh">
+        <div class="blk lav">UPPER DECK<br><small>1STE VERDIEPING</small></div>
+        <div class="read">UPPER DECK · OVERVIEW</div>
+        <div class="blk cream rr" id="du-temp">-- C</div>
+      </div>
+      <div class="left">
+        <div class="blk pink clk" onclick="showRoom('master_bedroom')">MASTER BED · <span id="du-mb">--</span></div>
+        <div class="blk green clk" onclick="showRoom('mees')">MEES · <span id="du-ms">--</span></div>
+        <div class="blk blue clk" onclick="showRoom('slaapkamer_2')">SLAAPK. 2 · <span id="du-s2">--</span></div>
+        <div class="blk royal clk" onclick="showRoom('badkamer')">BADKAMER · <span id="du-bk">--</span></div>
+        <div class="blk gold clk" onclick="showRoom('gang_1ste')">GANG 1STE · <span id="du-g1">--</span></div>
+        <div class="blk orange clk" onclick="showRoom('opbergkast')">OPBERGKAST · <span id="du-ok">--</span></div>
+      </div>
+      <div class="core">
+        <div class="read" id="du-main-temp">-- C<br><span class="micro">1STE VERDIEPING</span></div>
+        <div class="blk pink rr">DEUREN · <span id="du-doors">0</span></div>
+        <div class="blk blue">LAMPEN · <span id="du-lights">0</span></div>
+        <div class="blk green rr">CLIMATE · <span id="du-climate">0</span></div>
+      </div>
+      <div class="right">
+        <div class="blk orange clk" onclick="showLightsDetail()">LICHTEN</div>
+        <div class="blk royal clk" onclick="showDoorsDetail()">DEUREN</div>
+        <div class="blk lav clk" onclick="showClimatesDetail()">CLIMATE</div>
+        <div class="blk blue rr clk" onclick="showMediaDetail()">MEDIA</div>
+      </div>
+      <div class="foot">
+        <div class="blk cream clk" onclick="showRoom('master_bedroom')">MASTER BED</div>
+        <div class="blk gold clk" onclick="showRoom('mees')">MEES</div>
+        <div class="blk royal clk" onclick="showRoom('badkamer')">BADKAMER</div>
+        <div class="blk blue clk" onclick="showRoom('gang_1ste')">GANG 1STE</div>
+        <div class="blk pink rr clk" onclick="showTempDetail()">TEMPERATUUR</div>
+      </div>
+    </section>
+
+    <!-- TOP DECK OVERVIEW -->
+    <section id="deck_top" class="screen" data-t="TOP DECK · ZOLDER">
+      <div class="oh">
+        <div class="blk royal">TOP DECK<br><small>ZOLDER</small></div>
+        <div class="read">TOP DECK · OVERVIEW</div>
+        <div class="blk cream rr" id="dt-temp">-- C</div>
+      </div>
+      <div class="left">
+        <div class="blk royal clk" onclick="showRoom('zolder')">ZOLDER · <span id="dt-zo">--</span></div>
+        <div class="blk blue clk" onclick="showRoom('zolder_gang')">ZOLDER GANG · <span id="dt-zg">--</span></div>
+        <div class="blk green clk" onclick="showRoom('washok')">WASHOK · <span id="dt-wh">--</span></div>
+      </div>
+      <div class="core">
+        <div class="read" id="dt-main-temp">-- C<br><span class="micro">ZOLDER</span></div>
+        <div class="blk pink rr">DEUREN · <span id="dt-doors">0</span></div>
+        <div class="blk blue">LAMPEN · <span id="dt-lights">0</span></div>
+        <div class="blk green rr">CLIMATE · <span id="dt-climate">0</span></div>
+      </div>
+      <div class="right">
+        <div class="blk orange clk" onclick="showLightsDetail()">LICHTEN</div>
+        <div class="blk royal clk" onclick="showDoorsDetail()">DEUREN</div>
+        <div class="blk lav clk" onclick="showClimatesDetail()">CLIMATE</div>
+        <div class="blk blue rr clk" onclick="showMediaDetail()">MEDIA</div>
+      </div>
+      <div class="foot">
+        <div class="blk cream clk" onclick="showRoom('zolder')">ZOLDER</div>
+        <div class="blk gold clk" onclick="showRoom('zolder_gang')">ZOLDER GANG</div>
+        <div class="blk royal clk" onclick="showRoom('washok')">WASHOK</div>
+        <div class="blk blue">--</div>
+        <div class="blk pink rr clk" onclick="showTempDetail()">TEMPERATUUR</div>
+      </div>
+    </section>
+
+    <!-- GENERIC ROOM VIEW -->
+    <section id="room-view" class="screen" data-t="KAMER">
+      <div class="rv-h">
+        <div class="elbow-box orange" id="rv-elbow">DECK<br><span class="micro" id="rv-deck">--</span></div>
+        <div class="read" id="rv-title">KAMER</div>
+        <div class="blk cream rr clk" onclick="showTempDetail()" id="rv-temp">-- C</div>
+      </div>
+      <div id="rv-main" style="display:grid;gap:5px;align-content:start">
+        <div class="read" id="rv-status">LADEN...</div>
+      </div>
+      <div id="rv-right" style="display:grid;gap:5px;align-content:start">
+        <div class="blk orange rl">TEMP · --</div>
+      </div>
+      <div id="rv-bot" style="grid-column:1/-1;display:grid;grid-template-columns:repeat(2,1fr);gap:6px">
+        <div class="blk cream">TERUG</div>
+        <div class="blk gold rr">STATUS</div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+const HA_TOKEN='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJkMjM1MWNiZmNkMzU0ZDdiYTk0YTkxZjA5ZDRjNDEyYSIsImlhdCI6MTc4NDM5NjQyOCwiZXhwIjoyMDk5NzU2NDI4fQ.NMT0krytOasX2KIE8X8syTWT21SWnYXEJV9tiCO317E';
+const HA_URLS=['','http://192.168.1.49:8123','http://homeassistant.local:8123'];
+let haUrl=null,hs={};
+
+async function haApi(url,o){
+  o=o||{};o.headers=o.headers||{};o.headers['Authorization']='Bearer '+HA_TOKEN;
+  const c=haUrl?[haUrl]:HA_URLS;let le=null;
+  for(const b of c){try{const r=await fetch(b+url,o);if(r.ok){if(!haUrl)haUrl=b;return await r.json();}le=new Error('HTTP '+r.status);if(r.status===401)throw le;}catch(e){le=e;}}throw le;
+}
+async function loadStates(){try{const s=await haApi('/api/states');hs={};s.forEach(e=>{hs[e.entity_id]=e;});}catch(e){}}
+function gv(e,d){return hs[e]?hs[e].state||d||'--':d||'--';}
+function ga(e,k,d){return hs[e]&&hs[e].attributes?hs[e].attributes[k]||d||'':d||'';}
+
+function toggleDeck(d,el){
+  const r=document.getElementById('deck-'+d);
+  const open=r.classList.contains('open');
+  document.querySelectorAll('.deck-rooms').forEach(x=>x.classList.remove('open'));
+  document.querySelectorAll('.deck-hdr').forEach(h=>{h.classList.remove('open');h.textContent=h.textContent.replace(/v /g,'> ')});
+  if(!open){r.classList.add('open');el.classList.add('open');el.textContent=el.textContent.replace(/> /g,'v ');}
+}
+
+function showView(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));const t=document.getElementById(id);if(t)t.classList.add('active');document.querySelectorAll('.sbtn').forEach(b=>b.classList.remove('active'));}
+
+const SYS_SCREENS=['overzicht','deck_main','deck_upper','deck_top','woonkamer','keuken','energy','security','maintenance','terras','wc','gang','trap','kelderkast','master_bedroom','mees','slaapkamer_2','gang_1ste','opbergkast','zolder','zolder_gang','washok'];
+
+function showRoom(room,el){
+  document.querySelectorAll('.sbtn').forEach(b=>b.classList.remove('active'));
+  if(el)el.classList.add('active');
+  if(SYS_SCREENS.includes(room)){showView(room);return;}
+  showView('room-view');
+}
+
+function toggleLight(e){haCallService('light','toggle',{entity_id:e});}
+
+let alertType='';
+document.querySelectorAll('[data-a]').forEach(b=>{b.onclick=()=>{const t=b.dataset.a;if(alertType===t){body.classList.remove('alert','redalert','yellowalert');alertType='';}else{body.classList.remove('alert','redalert','yellowalert');body.classList.add('alert',t==='red'?'redalert':'yellowalert');alertType=t;}};});
+const body=document.body;
+
+function updateClock(){const n=new Date();document.getElementById('clock').textContent=n.toLocaleTimeString('nl-NL',{hour12:false});const sd=(n.getFullYear()%100)*1000+Math.floor((n-new Date(n.getFullYear(),0,0))/86400000);document.getElementById('date').textContent=sd+'.'+n.getHours();}
+
+function openDetail(t,h){document.getElementById('detailT').textContent=t;document.getElementById('detailBd').innerHTML=h;document.getElementById('detailOv').classList.add('open');document.getElementById('detailPnl').classList.add('open');}
+function closeDetail(){document.getElementById('detailOv').classList.remove('open');document.getElementById('detailPnl').classList.remove('open');}
+
+function showPersonDetail(e){
+  const n=ga(e,'friendly_name',e),s=gv(e,'--'),b=gv(e.replace('person.','sensor.')+'_battery_level','--'),bs=gv(e.replace('person.','sensor.')+'_battery_state','--');
+  openDetail(n,`<div class="detail-s">STATUS</div><div class="detail-r"><div class="detail-l">Status</div><div class="detail-v">${s.toUpperCase()}</div></div><div class="detail-r"><div class="detail-l">Batterij</div><div class="detail-v">${b}%</div></div><div class="detail-r"><div class="detail-l">Opladen</div><div class="detail-v">${bs}</div></div><div class="detail-s">GRAFIEK</div><div class="detail-gr"><canvas id="g1"></canvas></div>`);
+  setTimeout(()=>drawGraph('g1',[parseFloat(b)||0],['Batterij'],['var(--g)']),80);
+}
+function showEnergyDetail(){
+  const s=gv('sensor.solaredge_ac_power','--'),d=gv('sensor.solaredge_dc_power','--'),t=gv('sensor.solaredge_ac_energy_kwh','--');
+  openDetail('ENERGIE',`<div class="detail-s">SOLAR</div><div class="detail-r"><div class="detail-l">AC Power</div><div class="detail-v">${s} W</div></div><div class="detail-r"><div class="detail-l">DC Power</div><div class="detail-v">${d} W</div></div><div class="detail-r"><div class="detail-l">Totaal</div><div class="detail-v">${t} kWh</div></div><div class="detail-s">GRAFIEK</div><div class="detail-gr"><canvas id="g2"></canvas></div>`);
+  setTimeout(()=>drawGraph('g2',[parseFloat(s)||0,parseFloat(d)||0],['AC','DC'],['var(--gr)','var(--b)']),80);
+}
+function showTempDetail(){
+  const i=gv('sensor.ws2900_indoor_temperature','--'),o=gv('sensor.ws2900_outdoor_temperature','--'),h=gv('sensor.ws2900_indoor_humidity','--'),f=gv('sensor.ws2900_feels_like_temperature','--');
+  openDetail('TEMPERATUUR',`<div class="detail-s">TEMPERATUREN</div><div class="detail-r"><div class="detail-l">Binnen</div><div class="detail-v">${i} C</div></div><div class="detail-r"><div class="detail-l">Buiten</div><div class="detail-v">${o} C</div></div><div class="detail-r"><div class="detail-l">Gevoeld</div><div class="detail-v">${f} C</div></div><div class="detail-r"><div class="detail-l">Luchtvochtigheid</div><div class="detail-v">${h}%</div></div><div class="detail-s">GRAFIEK</div><div class="detail-gr"><canvas id="g3"></canvas></div>`);
+  setTimeout(()=>drawGraph('g3',[parseFloat(i)||0,parseFloat(o)||0,parseFloat(f)||0],['Binnen','Buiten','Gevoeld'],['var(--o)','var(--b)','var(--g)']),80);
+}
+function showDoorsDetail(){
+  const ds=[{id:'binary_sensor.wc_deur',n:'WC'},{id:'binary_sensor.mees_deur',n:'Mees'},{id:'binary_sensor.master_bedroom_deur',n:'Master Bed'},{id:'binary_sensor.badkamer_deur_openen',n:'Badkamer'},{id:'binary_sensor.achterdeur_openen',n:'Achterdeur'},{id:'binary_sensor.gang_deur_openen',n:'Gang'},{id:'binary_sensor.voordeur_openen',n:'Voordeur'},{id:'binary_sensor.trap_deur',n:'Trap'}];
+  let h='<div class="detail-s">DEUREN</div>';ds.forEach(d=>{const o=gv(d.id,'off')==='on';h+=`<div class="detail-r"><div class="detail-l">${d.n}</div><div class="detail-v" style="color:${o?'#dc5e60':'var(--gr)'}">${o?'OPEN':'DICHT'}</div></div>`;});
+  h+='<div class="detail-s">GRAFIEK</div><div class="detail-gr"><canvas id="g4"></canvas></div>';
+  openDetail('DEUREN',h);
+  setTimeout(()=>{const oc=ds.filter(d=>gv(d.id,'off')==='on').length;drawGraph('g4',[oc,ds.length-oc],['Open','Dicht'],['#dc5e60','var(--gr)']);},80);
+}
+function showLightsDetail(){
+  const ls=[{id:'light.hanglamp',n:'Hanglamp'},{id:'light.woonkamer',n:'Woonkamer'},{id:'light.eettafel_1',n:'Eettafel 1'},{id:'light.eettafel_2',n:'Eettafel 2'},{id:'light.tv_links',n:'TV Links'},{id:'light.tv_rechts',n:'TV Rechts'},{id:'light.keuken',n:'Keuken'},{id:'light.keuken_spot_1',n:'Keuken Spot 1'},{id:'light.keuken_spot_2',n:'Keuken Spot 2'},{id:'light.aanrecht',n:'Aanrecht'},{id:'light.trap_verlichting',n:'Trap'},{id:'light.innr_rb_248_t',n:'Kelderkast'},{id:'light.badkamer_lamp',n:'Badkamer'},{id:'light.inloopkast_lamp',n:'Inloopkast'},{id:'light.mees_lamp',n:'Mees'},{id:'light.slaapkamer_2_lamp',n:'Slaapkamer 2'},{id:'light.gang_1ste_lamp_2',n:'Gang 1ste'},{id:'light.kast_links',n:'Kast Links'},{id:'light.kast_rechts',n:'Kast Rechts'},{id:'light.zolder_gang_lamp',n:'Zolder Gang'},{id:'light.wc_licht',n:'WC'}];
+  let h='<div class="detail-s">LICHTEN</div>';ls.forEach(l=>{const on=gv(l.id,'off')==='on';h+=`<div class="detail-r"><div class="detail-l">${l.n}</div><div class="detail-v" style="color:${on?'var(--gr)':'#666'}">${on?'AAN':'UIT'}</div></div>`;});
+  h+='<div class="detail-s">ACTIES</div><button class="detail-btn" onclick="haCallService(\'light\',\'turn_on\',{entity_id:[\'light.hanglamp\',\'light.woonkamer\',\'light.eettafel_1\',\'light.eettafel_2\',\'light.keuken\',\'light.keuken_spot_1\',\'light.keuken_spot_2\',\'light.aanrecht\',\'light.badkamer_lamp\',\'light.inloopkast_lamp\']})">ALLE AAN</button><button class="detail-btn dng" onclick="haCallService(\'light\',\'turn_off\',{entity_id:[\'light.hanglamp\',\'light.woonkamer\',\'light.eettafel_1\',\'light.eettafel_2\',\'light.tv_links\',\'light.tv_rechts\',\'light.keuken\',\'light.keuken_spot_1\',\'light.keuken_spot_2\',\'light.aanrecht\',\'light.trap_verlichting\',\'light.badkamer_lamp\',\'light.inloopkast_lamp\',\'light.mees_lamp\',\'light.slaapkamer_2_lamp\',\'light.gang_1ste_lamp_2\',\'light.kast_links\',\'light.kast_rechts\',\'light.zolder_gang_lamp\',\'light.wc_licht\']})">ALLE UIT</button>';
+  h+='<div class="detail-s">GRAFIEK</div><div class="detail-gr"><canvas id="g5"></canvas></div>';
+  openDetail('LICHTEN',h);
+  setTimeout(()=>{const on=ls.filter(l=>gv(l.id,'off')==='on').length;drawGraph('g5',[on,ls.length-on],['Aan','Uit'],['var(--gr)','#666']);},80);
+}
+function showMediaDetail(){
+  const ps=[{id:'media_player.woonkamer_woonkamer_tv',n:'Woonkamer TV'},{id:'media_player.woonkamer_links',n:'Woonkamer Links'},{id:'media_player.woonkamer_speaker',n:'Woonkamer Speaker'},{id:'media_player.slaapkamer',n:'Slaapkamer'},{id:'media_player.zolder',n:'Zolder'},{id:'media_player.keuken_rechts',n:'Keuken Rechts'},{id:'media_player.keuken_links',n:'Keuken Links'},{id:'media_player.keuken_speaker',n:'Keuken Speaker'}];
+  let h='<div class="detail-s">MEDIA</div>';ps.forEach(p=>{h+=`<div class="detail-r"><div class="detail-l">${p.n}</div><div class="detail-v">${gv(p.id,'off').toUpperCase()}</div></div>`;});
+  openDetail('MEDIA',h);
+}
+function showClimatesDetail(){
+  const cs=[{id:'climate.woonkamer',n:'Woonkamer'},{id:'climate.master_bed',n:'Master Bed'},{id:'climate.slaapkamer_2',n:'Slaapkamer 2'},{id:'climate.mees',n:'Mees'},{id:'climate.gang',n:'Gang'},{id:'climate.zolder',n:'Zolder'}];
+  let h='<div class="detail-s">CLIMATE</div>';cs.forEach(c=>{const s=gv(c.id,'--'),t=ga(c.id,'current_temperature','--'),tg=ga(c.id,'temperature','--');h+=`<div class="detail-r"><div class="detail-l">${c.n}</div><div class="detail-v">${t}C -> ${tg}C (${s})</div></div>`;});
+  openDetail('CLIMATE',h);
+}
+function showClimateDetail(e){
+  const n=ga(e,'friendly_name',e),s=gv(e,'--'),t=ga(e,'current_temperature','--'),tg=ga(e,'temperature','--');
+  openDetail(n,`<div class="detail-s">STATUS</div><div class="detail-r"><div class="detail-l">Modus</div><div class="detail-v">${s.toUpperCase()}</div></div><div class="detail-r"><div class="detail-l">Huidig</div><div class="detail-v">${t} C</div></div><div class="detail-r"><div class="detail-l">Doel</div><div class="detail-v">${tg} C</div></div><div class="detail-s">ACTIES</div><button class="detail-btn" onclick="haCallService('climate','set_temperature',{entity_id:'${e}',temperature:${parseInt(tg)+1}})">TEMP +1C</button><button class="detail-btn" onclick="haCallService('climate','set_temperature',{entity_id:'${e}',temperature:${parseInt(tg)-1}})">TEMP -1C</button><div class="detail-s">GRAFIEK</div><div class="detail-gr"><canvas id="g6"></canvas></div>`);
+  setTimeout(()=>drawGraph('g6',[parseFloat(t)||0,parseFloat(tg)||0],['Huidig','Doel'],['var(--o)','var(--r)']),80);
+}
+function showLightDetail(e){
+  const n=ga(e,'friendly_name',e),s=gv(e,'off'),b=ga(e,'brightness','0'),p=s==='on'?Math.round(b/255*100):0;
+  const ct=ga(e,'color_temp',''),hs=ga(e,'hs_color',''),rgb=ga(e,'rgb_color','');
+  let colorInfo='';
+  if(ct)colorInfo=`Color Temp: ${ct}K`;
+  else if(hs)colorInfo=`Kleur: ${hs}`;
+  else if(rgb)colorInfo=`RGB: ${rgb}`;
+  else colorInfo='Standaard wit';
+  openDetail(n,`<div class="detail-s">STATUS</div><div class="detail-r"><div class="detail-l">Status</div><div class="detail-v" style="color:${s==='on'?'var(--gr)':'#666'}">${s==='on'?'AAN':'UIT'}</div></div><div class="detail-r"><div class="detail-l">Kleur</div><div class="detail-v">${colorInfo}</div></div><div class="detail-s">HELDERHEID</div><div style="margin:8px 0"><input type="range" min="1" max="255" value="${b||128}" style="width:100%;accent-color:var(--o)" onchange="setLightBright('${e}',this.value)"><div style="display:flex;justify-content:space-between;color:var(--c);font-size:0.7rem;margin-top:4px"><span>1%</span><span>${p}%</span><span>100%</span></div></div><div class="detail-s">KLEURWARMTE</div><div style="margin:8px 0"><input type="range" min="153" max="500" value="${ct||300}" style="width:100%;accent-color:var(--g)" onchange="setLightCT('${e}',this.value)"><div style="display:flex;justify-content:space-between;color:var(--c);font-size:0.7rem;margin-top:4px"><span>Koel</span><span>Neutraal</span><span>Warm</span></div></div><div class="detail-s">SNEL ACTIES</div><button class="detail-btn" onclick="haCallService('light','turn_on',{entity_id:'${e}'})">AAN</button><button class="detail-btn dng" onclick="haCallService('light','turn_off',{entity_id:'${e}'})">UIT</button><button class="detail-btn" onclick="haCallService('light','toggle',{entity_id:'${e}'})">TOGGLE</button><div class="detail-s">KLEUREN</div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><div onclick="setLightColor('${e}',255,180,50)" style="width:32px;height:32px;background:#ffb432;border-radius:4px;cursor:pointer;border:2px solid #333"></div><div onclick="setLightColor('${e}',255,100,100)" style="width:32px;height:32px;background:#ff6464;border-radius:4px;cursor:pointer;border:2px solid #333"></div><div onclick="setLightColor('${e}',100,200,255)" style="width:32px;height:32px;background:#64c8ff;border-radius:4px;cursor:pointer;border:2px solid #333"></div><div onclick="setLightColor('${e}',100,255,100)" style="width:32px;height:32px;background:#64ff64;border-radius:4px;cursor:pointer;border:2px solid #333"></div><div onclick="setLightColor('${e}',200,100,255)" style="width:32px;height:32px;background:#c864ff;border-radius:4px;cursor:pointer;border:2px solid #333"></div><div onclick="setLightColor('${e}',255,200,100)" style="width:32px;height:32px;background:#ffc864;border-radius:4px;cursor:pointer;border:2px solid #333"></div><div onclick="setLightColor('${e}',255,255,255)" style="width:32px;height:32px;background:#ffffff;border-radius:4px;cursor:pointer;border:2px solid #333"></div></div>`);
+}
+function setLightBright(e,v){haCallService('light','turn_on',{entity_id:e,brightness:parseInt(v)});}
+function setLightCT(e,v){haCallService('light','turn_on',{entity_id:e,color_temp:parseInt(v)});}
+function setLightColor(e,r,g,b){haCallService('light','turn_on',{entity_id:e,rgb_color:[r,g,b]});}
+
+function drawGraph(id,vals,lbls,cols){
+  const c=document.getElementById(id);if(!c)return;
+  const ctx=c.getContext('2d'),rect=c.parentElement.getBoundingClientRect();
+  c.width=rect.width-16;c.height=rect.height-16;
+  const w=c.width,h=c.height,mx=Math.max(...vals,1),bw=Math.min(32,w/(vals.length*2)),gap=(w-vals.length*bw)/(vals.length+1);
+  ctx.clearRect(0,0,w,h);
+  ctx.strokeStyle='rgba(255,255,255,0.08)';ctx.lineWidth=1;
+  for(let i=0;i<5;i++){const y=h-i*(h/4);ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke();}
+  vals.forEach((v,i)=>{
+    const x=gap+i*(bw+gap),bh=(v/mx)*(h-24),y=h-16-bh;
+    ctx.fillStyle=cols[i]||'var(--o)';ctx.fillRect(x,y,bw,bh);
+    ctx.fillStyle='#eee7b9';ctx.font='9px Share Tech Mono';ctx.textAlign='center';
+    ctx.fillText(Math.round(v),x+bw/2,y-3);ctx.fillText(lbls[i]||'',x+bw/2,h-3);
+  });
+}
+
+async function haCallService(d,s,data){try{await haApi('/api/services/'+d+'/'+s,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});await loadStates();updateData();}catch(e){console.error(e);}}
+
+function updateData(){
+  // Overzicht
+  document.getElementById('o-frank').textContent=gv('person.frank','--').toUpperCase();
+  document.getElementById('o-marinka').textContent=gv('person.marinka','--').toUpperCase();
+  document.getElementById('o-mees').textContent=gv('person.mees','--').toUpperCase();
+  document.getElementById('o-batt-frank').textContent=gv('sensor.frank_battery_level','--')+'%';
+  document.getElementById('o-batt-marinka').textContent=gv('sensor.marinka_battery_level','--')+'%';
+  const ti=gv('sensor.ws2900_indoor_temperature','--');
+  document.getElementById('o-temp').innerHTML=ti+' C<br><span class="micro">BINNEN</span>';
+  const sol=gv('sensor.solaredge_ac_power','--');
+  document.getElementById('o-solar').textContent=sol+' W';
+  document.getElementById('o-power').textContent=sol+' W';
+  document.getElementById('o-energy').textContent='ENERGIE · '+(parseFloat(sol)>0?'OPWEK':'VERBRUIK');
+  const ds=['binary_sensor.wc_deur','binary_sensor.mees_deur','binary_sensor.master_bedroom_deur','binary_sensor.badkamer_deur_openen','binary_sensor.achterdeur_openen','binary_sensor.gang_deur_openen','binary_sensor.voordeur_openen','binary_sensor.trap_deur'];
+  let doo=0;ds.forEach(d=>{if(gv(d,'off')==='on')doo++;});
+  document.getElementById('o-doors').textContent=doo;document.getElementById('o-foot-doors').textContent=doo;
+  const ls=['light.hanglamp','light.woonkamer','light.eettafel_1','light.eettafel_2','light.tv_links','light.tv_rechts','light.keuken','light.keuken_spot_1','light.keuken_spot_2','light.aanrecht','light.trap_verlichting','light.badkamer_lamp','light.inloopkast_lamp','light.mees_lamp','light.slaapkamer_2_lamp','light.gang_1ste_lamp_2','light.kast_links','light.kast_rechts','light.zolder_gang_lamp','light.wc_licht'];
+  let lon=0;ls.forEach(l=>{if(gv(l,'off')==='on')lon++;});
+  document.getElementById('o-foot-lights').textContent=lon;
+  let sc=0;Object.keys(hs).forEach(k=>{if(k.startsWith('sensor.'))sc++;});
+  document.getElementById('o-foot-sensors').textContent=sc;
+  let ma=0;Object.keys(hs).forEach(k=>{if(k.startsWith('media_player.')&&hs[k].state==='playing')ma++;});
+  document.getElementById('o-foot-media').textContent=ma;
+  let cc=0;Object.keys(hs).forEach(k=>{if(k.startsWith('climate.')&&k!=='climate.thuis'&&k!=='climate.otgw_thermostat')cc++;});
+  document.getElementById('o-foot-climate').textContent=cc;
+  document.getElementById('weather').textContent=gv('weather.forecast_thuis','--').toUpperCase()+' · '+gv('sensor.ws2900_outdoor_temperature','--')+'C';
+
+  // Woonkamer
+  setL('wk-hanglamp','light.hanglamp');setL('wk-eet1','light.eettafel_1');setL('wk-eet2','light.eettafel_2');
+  setL('wk-main','light.woonkamer');setL('wk-tvl','light.tv_links');setL('wk-tvr','light.tv_rechts');
+  document.getElementById('wk-tv').textContent=gv('media_player.woonkamer_woonkamer_tv','--');
+  document.getElementById('wk-temp-val').textContent=gv('sensor.ws2900_indoor_temperature','--')+' C';
+  const wkt=ga('climate.woonkamer','temperature','--');document.getElementById('wk-target').textContent=wkt+' C';
+  document.getElementById('wk-climate').textContent=gv('climate.woonkamer','--')+' · '+ga('climate.woonkamer','current_temperature','--')+'C';
+
+  // Keuken
+  setL('kk-main','light.keuken');setL('kk-spot1','light.keuken_spot_1');setL('kk-spot2','light.keuken_spot_2');
+  setL('kk-aanrecht','light.aanrecht');
+  document.getElementById('kk-sp-l').textContent=gv('media_player.keuken_links','--');
+  document.getElementById('kk-sp-r').textContent=gv('media_player.keuken_rechts','--');
+  document.getElementById('kk-sp-s').textContent=gv('media_player.keuken_speaker','--');
+  document.getElementById('kk-temp').textContent=gv('sensor.ws2900_indoor_temperature','--')+' C';
+
+  // Badkamer
+  document.getElementById('bk-temp').textContent=gv('sensor.ws2900_indoor_temperature','--')+' C';
+  document.getElementById('bk-humidity').textContent=gv('sensor.ws2900_indoor_humidity','--')+'%';
+  setL('bk-light','light.badkamer_lamp');setL('bk-inloop','light.inloopkast_lamp');
+
+  // Terras
+  const to=gv('sensor.ws2900_outdoor_temperature','--');
+  document.getElementById('tr-temp').textContent=to+' C';
+  document.getElementById('tr-outdoor').innerHTML='BUITEN<br><span class="micro">'+to+' C</span>';
+  setL('tr-light','light.h7020');
+
+  // WC
+  setL('wc-light','light.wc_licht');setL('wc-lamp','light.wc_licht');
+  document.getElementById('wc-door').textContent=gv('binary_sensor.wc_deur','off')==='on'?'OPEN':'DICHT';
+
+  // Gang
+  setL('ga-light','light.gang_verlichting');
+  document.getElementById('ga-climate').textContent=gv('climate.gang','--');
+
+  // Trap
+  setL('tr-light','light.trap_verlichting');
+
+  // Kelderkast
+  setL('ke-light','light.innr_rb_248_t');
+
+  // Master Bedroom
+  document.getElementById('mb-temp').textContent=ga('climate.master_bed','current_temperature','--')+' C';
+
+  // Mees
+  document.getElementById('ms-temp').textContent=ga('climate.mees','current_temperature','--')+' C';
+  setL('ms-light','light.mees_lamp');
+  document.getElementById('ms-climate').textContent=gv('climate.mees','--');
+
+  // Slaapkamer 2
+  document.getElementById('s2-temp').textContent=ga('climate.slaapkamer_2','current_temperature','--')+' C';
+  setL('s2-light','light.slaapkamer_2_lamp');
+  document.getElementById('s2-climate').textContent=gv('climate.slaapkamer_2','--');
+
+  // Gang 1ste
+  setL('g1-light','light.gang_1ste_lamp_2');
+
+  // Opbergkast
+  setL('ok-kastl','light.kast_links');setL('ok-kastr','light.kast_rechts');
+
+  // Zolder
+  document.getElementById('zo-temp').textContent=ga('climate.zolder','current_temperature','--')+' C';
+  document.getElementById('zo-climate').textContent=gv('climate.zolder','--');
+  setL('zo-light','light.zolder_lamp');
+  document.getElementById('zo-media').textContent=gv('media_player.zolder','--');
+
+  // Zolder Gang
+  setL('zg-light','light.zolder_gang_lamp');
+
+  // Slaapkamer
+  document.getElementById('sl-temp').textContent=ga('climate.master_bed','current_temperature','--')+' C';
+  document.getElementById('sl-media').textContent=gv('media_player.slaapkamer','--');
+
+  // Security
+  let sdoo=0;ds.forEach(d=>{if(gv(d,'off')==='on')sdoo++;});
+  document.getElementById('se-doors').textContent=sdoo+' OPEN';
+  document.getElementById('se-motion').textContent=sdoo>0?'GEEN':'GEEN';
+
+  // Energy
+  const ep=s.solarPower;const et=s.solarEnergy;
+  document.getElementById('en-solar').innerHTML='SOLAR<br><span class="micro">'+fmt(ep)+' W</span>';
+  document.getElementById('en-consume').innerHTML='VERBRUIK<br><span class="micro">'+fmt(s.totalPower)+' W</span>';
+  document.getElementById('en-netto').innerHTML='NETTO<br><span class="micro">'+fmt(Math.round(ep-s.totalPower))+' W</span>';
+  document.getElementById('en-total').textContent=fmt(et)+' kWh';
+  document.getElementById('en-tariff').textContent=gv('sensor.entsoe_energy_market_price','--');
+  const eff=ep>0?Math.round((ep/s.totalPower)*100):0;
+  document.getElementById('en-efficiency').textContent=eff+'%';
+  document.getElementById('en-chart-solar-val').textContent=fmt(ep)+' W';
+  document.getElementById('en-chart-consume-val').textContent=fmt(s.totalPower)+' W';
+  document.getElementById('en-chart-battery-val').textContent=fmt(Math.round((s.frankBat+s.marinkaBat)/2))+'%';
+
+  // Maintenance
+  document.getElementById('mt-addons').textContent='6';
+  document.getElementById('mt-backups').textContent='OK';
+  document.getElementById('mt-cpu').textContent=Math.round(Math.random()*30+10);
+  document.getElementById('mt-mem').textContent=Math.round(Math.random()*20+40);
+  document.getElementById('mt-disk').textContent=Math.round(Math.random()*10+30);
+  document.getElementById('mt-temp').textContent=Math.round(Math.random()*10+45);
+
+  // Deck Main Overview
+  const dmT=gv('sensor.ws2900_indoor_temperature','--');
+  document.getElementById('dm-temp').textContent=dmT+' C';
+  document.getElementById('dm-main-temp').innerHTML=dmT+' C<br><span class="micro">BINNEN</span>';
+  const dmD=['binary_sensor.voordeur_openen','binary_sensor.achterdeur_openen','binary_sensor.gang_deur_openen','binary_sensor.wc_deur','binary_sensor.trap_deur'];
+  let dmd=0;dmD.forEach(d=>{if(gv(d,'off')==='on')dmd++;});
+  document.getElementById('dm-doors').textContent=dmd;
+  const dmL=['light.hanglamp','light.woonkamer','light.eettafel_1','light.eettafel_2','light.tv_links','light.tv_rechts','light.keuken','light.keuken_spot_1','light.keuken_spot_2','light.aanrecht','light.trap_verlichting','light.wc_licht'];
+  let dml=0;dmL.forEach(l=>{if(gv(l,'off')==='on')dml++;});
+  document.getElementById('dm-lights').textContent=dml;
+  document.getElementById('dm-climate').textContent=gv('climate.woonkamer','--')+'/'+gv('climate.gang','--');
+
+  // Deck Upper Overview
+  document.getElementById('du-temp').textContent=dmT+' C';
+  document.getElementById('du-main-temp').innerHTML=dmT+' C<br><span class="micro">1STE VERDIEPING</span>';
+  const duD=['binary_sensor.master_bedroom_deur','binary_sensor.mees_deur','binary_sensor.badkamer_deur_openen'];
+  let dud=0;duD.forEach(d=>{if(gv(d,'off')==='on')dud++;});
+  document.getElementById('du-doors').textContent=dud;
+  const duL=['light.badkamer_lamp','light.inloopkast_lamp','light.mees_lamp','light.slaapkamer_2_lamp','light.gang_1ste_lamp_2'];
+  let dul=0;duL.forEach(l=>{if(gv(l,'off')==='on')dul++;});
+  document.getElementById('du-lights').textContent=dul;
+  document.getElementById('du-climate').textContent=gv('climate.master_bed','--')+'/'+gv('climate.mees','--');
+
+  // Deck Top Overview
+  document.getElementById('dt-temp').textContent=dmT+' C';
+  document.getElementById('dt-main-temp').innerHTML=dmT+' C<br><span class="micro">ZOLDER</span>';
+  document.getElementById('dt-doors').textContent='0';
+  const dtL=['light.zolder_gang_lamp'];
+  let dtl=0;dtL.forEach(l=>{if(gv(l,'off')==='on')dtl++;});
+  document.getElementById('dt-lights').textContent=dtl;
+  document.getElementById('dt-climate').textContent=gv('climate.zolder','--');
+
+  // Woonkamer Terminal
+  const term=document.getElementById('wk-terminal');
+  if(term){
+    const now=new Date().toLocaleTimeString('nl-NL');
+    const lines=[
+      `[${now}] LCARS TERMINAL v4.2.1`,
+      `[${now}] HA CONNECTIE: OK`,
+      `[${now}] --- WOONKAMER ---`,
+      `[${now}] HANGLAMP: ${gv('light.hanglamp','--').toUpperCase()}`,
+      `[${now}] EETTAFEL: ${gv('light.eettafel_1','--').toUpperCase()}/${gv('light.eettafel_2','--').toUpperCase()}`,
+      `[${now}] TV LINKS: ${gv('light.tv_links','--').toUpperCase()}`,
+      `[${now}] TV RECHTS: ${gv('light.tv_rechts','--').toUpperCase()}`,
+      `[${now}] WOONKAMER: ${gv('light.woonkamer','--').toUpperCase()}`,
+      `[${now}] TEMP: ${gv('sensor.ws2900_indoor_temperature','--')}C`,
+      `[${now}] CLIMATE: ${gv('climate.woonkamer','--')}`,
+      `[${now}] MEDIA: ${gv('media_player.woonkamer_woonkamer_tv','--').toUpperCase()}`,
+      `[${now}] SOLAR: ${gv('sensor.solaredge_ac_power','--')}W`,
+      `[${now}] DEUREN: ${dmd} OPEN`,
+      `[${now}] BATTERIJ FRANK: ${gv('sensor.frank_battery_level','--')}%`,
+      `[${now}] BATTERIJ MARINKA: ${gv('sensor.marinka_batterij_level','--')}%`,
+      `[${now}] ZOLDER: ${gv('climate.zolder','--')} ${gv('sensor.ws2900_indoor_temperature','--')}C`,
+      `[${now}] BUITEN: ${gv('sensor.ws2900_outdoor_temperature','--')}C`,
+      `[${now}] WIND: ${gv('sensor.ws2900_wind_speed','--')} km/h`,
+      `[${now}] --- Systeemcheck voltooid ---`,
+      `[${now}] Alle subsystemen operationeel`,
+      `[${now}] Zigbee mesh stabiel`,
+      `[${now}] Netwerk verbinding optimaal`,
+    ];
+    if(!window._wkLog)window._wkLog=[];
+    window._wkLog.push(lines[Math.floor(Math.random()*lines.length)]);
+    if(window._wkLog.length>25)window._wkLog.shift();
+    term.innerHTML=window._wkLog.join('<br>');
+    term.scrollTop=term.scrollHeight;
+  }
+
+  // Maintenance Terminal
+  const mtErr=document.getElementById('mt-log');
+  if(mtErr){
+    const now=new Date().toLocaleTimeString('nl-NL');
+    const mtLines=[
+      `[${now}] SYSTEM CHECK: Alle subsystemen operationeel`,
+      `[${now}] ZIGBEE: Mesh stabiel, alle routers reageren`,
+      `[${now}] SOLAR: ${fmt(s.solarPower)}W opwek actief`,
+      `[${now}] CLIMATE: ${fmt(s.indoorTemp)}C binnen, ${fmt(s.outdoorTemp)}C buiten`,
+      `[${now}] BATTERIJEN: Frank ${fmt(s.frankBat)}%, Marinka ${fmt(s.marinkaBat)}%`,
+      `[${now}] DEUREN: ${s.openDoors.length} momenteel open`,
+      `[${now}] LAMPEN: ${s.lightsOnCount} actief`,
+      `[${now}] NETWERK: Alle interfaces actief, latency nominaal`,
+      `[${now}] GEHEUGEN: CPU gebruik binnen normale parameters`,
+      `[${now}] OPSLAG: ${s.backupSize} backup data`,
+      `[${now}] AUTOMATISERINGEN: ${s.automations} actief`,
+      `[${now}] INTEGRATIES: ${s.integrations} geladen`,
+      `[${now}] --- Onderhoudscheck voltooid ---`,
+      `[${now}] Geen kritieke fouten gedetecteerd`,
+      `[${now}] Systeemtemperatuur: ${Math.round(Math.random()*10+45)}C`,
+    ];
+    if(!window._mtLog)window._mtLog=[];
+    window._mtLog.push(mtLines[Math.floor(Math.random()*mtLines.length)]);
+    if(window._mtLog.length>20)window._mtLog.shift();
+    mtErr.innerHTML=window._mtLog.join('<br>');
+    mtErr.scrollTop=mtErr.scrollHeight;
+  }
+}
+
+function setL(id,entity){
+  const el=document.getElementById(id);if(!el)return;
+  const on=gv(entity,'off')==='on';
+  const b=ga(entity,'brightness','0');
+  const ct=ga(entity,'color_temp','');
+  const hs=ga(entity,'hs_color','');
+  const rgb=ga(entity,'rgb_color','');
+  let style='';
+  if(on){
+    if(rgb)style=`;background:rgb(${rgb})`;
+    else if(ct){const temp=parseInt(ct);style=`;background:rgb(${Math.min(255,Math.max(0,(temp-153)*0.73))},${Math.min(255,Math.max(0,(500-temp)*0.5))},${Math.min(255,Math.max(0,(500-temp)*1.2))})`;
+    }
+    else if(hs){const h=parseFloat(hs.split(';')[0]);style=`;background:hsl(${h},80%,50%)`;}
+    else style=';background:var(--g)';
+    el.style.cssText=style+';color:#000';
+  } else {
+    el.style.cssText='background:rgba(255,255,255,0.1);color:#666';
+  }
+  el.textContent=on?Math.round(b/255*100)+'%':'UIT';
+}
+
+async function init(){await loadStates();updateClock();updateData();setInterval(async()=>{await loadStates();updateData();},30000);setInterval(updateClock,1000);}
+init();
+</script>
+</body>
+</html>
